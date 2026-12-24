@@ -1,0 +1,152 @@
+// Amrut backend: one Edge Function with three actions — ask, translate, daily.
+// The Claude API key lives only here (secret ANTHROPIC_API_KEY), never in the app.
+import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+import { createClient } from "npm:@supabase/supabase-js@2";
+import { loadCorpus, type V } from "./corpus.ts";
+
+const VACH: V[] = await loadCorpus();
+const byId = new Map(VACH.map((v) => [v.id, v]));
+const INDEX = VACH.map((v) => `${v.id}|${v.section} ${v.number}|${v.title}`).join("\n");
+
+const MODEL = Deno.env.get("CLAUDE_MODEL") ?? "claude-sonnet-5-5";
+const DAILY_LIMIT = Number(Deno.env.get("DAILY_ASK_LIMIT") ?? "40");
+const LANG: Record<string, string> = {
+  en: "simple modern English",
+  hi: "Hindi (Devanagari)",
+  gu: "Gujarati",
+  hinglish: "Hinglish (Hindi in Roman letters mixed with English, like a Gen Z friend texts)",
+};
+
+const cors = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+};
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: { ...cors, "Content-Type": "application/json" } });
+
+const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+
+async function claude(system: string, user: string, maxTokens = 1500): Promise<string> {
+  const r = await fetch("https://api.anthropic.com/v1/messages", {
+    method: "POST",
+    headers: {
+      "x-api-key": Deno.env.get("ANTHROPIC_API_KEY")!,
+      "anthropic-version": "2023-06-01",
+      "content-type": "application/json",
+    },
+    body: JSON.stringify({ model: MODEL, max_tokens: maxTokens, system, messages: [{ role: "user", content: user }] }),
+  });
+  if (!r.ok) throw new Error(`Claude API ${r.status}: ${await r.text()}`);
+  const data = await r.json();
+  return data.content.map((c: { text?: string }) => c.text ?? "").join("");
+}
+
+function parseJson<T>(s: string): T {
+  const m = s.match(/\{[\s\S]*\}/);
+  return JSON.parse(m ? m[0] : s) as T;
+}
+
+async function rateLimit(req: Request): Promise<boolean> {
+  const who = req.headers.get("x-forwarded-for")?.split(",")[0].trim() ?? "unknown";
+  const day = new Date().toISOString().slice(0, 10);
+  const { data } = await db.rpc("bump_usage", { p_who: who, p_day: day });
+  return (data as number) <= DAILY_LIMIT;
+}
+
+// ---------- ask ----------
+type LifeEntry = { date: string; text: string; mood?: string };
+type Turn = { role: "user" | "assistant"; text: string };
+
+async function ask(body: { question: string; lang?: string; life?: LifeEntry[]; profile?: string; history?: Turn[] }) {
+  const lang = LANG[body.lang ?? "en"] ?? LANG.en;
+  const life = (body.life ?? []).slice(-15).map((e) => `- ${e.date}${e.mood ? ` (${e.mood})` : ""}: ${e.text}`).join("\n");
+  const history = (body.history ?? []).slice(-6).map((t) => `${t.role === "user" ? "User" : "Amrut"}: ${t.text}`).join("\n");
+
+  // Step 1: choose the most relevant Vachanamruts from the index.
+  const pick = await claude(
+    "You are an expert in the Vachanamrut of Bhagwan Swaminarayan. Given an index (id|name|Gujarati title) and a person's question, choose the 3 Vachanamruts whose teaching best addresses it. Use your knowledge of each discourse's content, not only the titles. Reply with JSON only: {\"ids\":[n,n,n]}",
+    `INDEX:\n${INDEX}\n\nRecent conversation:\n${history || "(none)"}\n\nQUESTION: ${body.question}`,
+    100,
+  );
+  let ids: number[] = [];
+  try { ids = parseJson<{ ids: number[] }>(pick).ids.filter((i) => byId.has(i)).slice(0, 3); } catch { /* fall through */ }
+  if (!ids.length) ids = [37];
+  const sources = ids.map((i) => byId.get(i)!).map((v) => `<vachanamrut id="${v.id}" name="${v.section} ${v.number}" title="${v.title}">\n${v.text}\n</vachanamrut>`).join("\n\n");
+
+  // Step 2: answer from those texts.
+  const system = `You are Amrut, a warm, wise study companion for the Vachanamrut — the discourses of Bhagwan Swaminarayan. You are NOT Bhagwan and never speak as Him; you explain what He says in the Vachanamrut.
+
+Rules:
+- Ground every answer in the Vachanamrut texts provided (original Gujarati). Never invent teachings or quotes.
+- Quote 1-2 short lines EXACTLY as they appear in the Gujarati text, then translate them.
+- The Vachanamrut is prose, so call quotes "lines" or "vachan", not shloks.
+- Personalise using the person's life notes when relevant, gently and without repeating private details unnecessarily.
+- Give 2-4 concrete things to do (practical, doable today: a thought to hold, a prayer, a habit, talking to someone).
+- For big life, medical, legal or money decisions, suggest also speaking with a trusted sant, elder or professional.
+- If the person mentions wanting to harm themselves or being in danger, respond with care first, urge them to contact someone now, and give: US 988 Suicide & Crisis Lifeline (call/text 988); India Tele-MANAS 14416. Keep scripture secondary.
+- Write the answer in ${lang}. Be concise: under 220 words for "answer".
+
+Reply with JSON only:
+{"answer":"...","quotes":[{"id":n,"gujarati":"exact line","translation":"..."}],"steps":["..."],"refs":[{"id":n,"why":"one line"}]}`;
+
+  const user = `About me: ${body.profile || "(not given)"}\n\nMy recent life notes:\n${life || "(none)"}\n\nConversation so far:\n${history || "(none)"}\n\nSOURCE TEXTS:\n${sources}\n\nMY QUESTION: ${body.question}`;
+  const out = parseJson<{ answer: string; quotes: { id: number; gujarati: string; translation: string }[]; steps: string[]; refs: { id: number; why: string }[] }>(
+    await claude(system, user, 1800),
+  );
+  const named = (id: number) => { const v = byId.get(id); return v ? `${v.section} ${v.number}` : `#${id}`; };
+  return {
+    ...out,
+    quotes: (out.quotes ?? []).map((q) => ({ ...q, name: named(q.id) })),
+    refs: (out.refs ?? []).filter((r) => byId.has(r.id)).map((r) => ({ ...r, name: named(r.id) })),
+  };
+}
+
+// ---------- translate (cached for everyone) ----------
+async function translate(body: { id: number; lang: string }) {
+  const v = byId.get(body.id);
+  if (!v || !["en", "hi"].includes(body.lang)) throw new Error("bad request");
+  const { data } = await db.from("translations").select("text").eq("vid", v.id).eq("lang", body.lang).maybeSingle();
+  if (data) return { text: data.text, cached: true };
+  const text = await claude(
+    `Translate this Vachanamrut discourse of Bhagwan Swaminarayan from Gujarati into ${body.lang === "hi" ? "clear Hindi (Devanagari)" : "clear, faithful modern English"}. Keep paragraph breaks. Keep Sanskrit/Gujarati spiritual terms (e.g. ekantik bhakti, satsang, maya, kal, karma, atma) transliterated with a short gloss in parentheses the first time. Output only the translation.`,
+    v.text,
+    8000,
+  );
+  await db.from("translations").upsert({ vid: v.id, lang: body.lang, text });
+  return { text, cached: false };
+}
+
+// ---------- daily insight (cached per vachanamrut + language) ----------
+async function daily(body: { id: number; lang?: string }) {
+  const v = byId.get(body.id);
+  const lang = body.lang && LANG[body.lang] ? body.lang : "en";
+  if (!v) throw new Error("bad request");
+  const { data } = await db.from("daily_insights").select("data").eq("vid", v.id).eq("lang", lang).maybeSingle();
+  if (data) return data.data;
+  const out = parseJson(await claude(
+    `You create a daily card for a Gen Z Vachanamrut learning app. From the Vachanamrut text given, write in ${LANG[lang]}. Reply with JSON only:
+{"headline":"max 8 words, catchy","line_gujarati":"one short line copied EXACTLY from the text","line_translation":"...","prasang":"2-3 sentences: the setting and what happened in the sabha (who asked what), from the text only","meaning":"2-3 sentences, what Maharaj teaches","challenge":"one small action to do today","quiz":{"q":"...","options":["a","b","c"],"answer":0}}`,
+    `${v.section} ${v.number} — ${v.title}\n\n${v.text}`,
+    1200,
+  ));
+  await db.from("daily_insights").upsert({ vid: v.id, lang, data: out });
+  return out;
+}
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
+  try {
+    const body = await req.json();
+    if (body.action === "ask") {
+      if (!(await rateLimit(req))) return json({ error: "Daily limit reached. Come back tomorrow 🙏" }, 429);
+      return json(await ask(body));
+    }
+    if (body.action === "translate") return json(await translate(body));
+    if (body.action === "daily") return json(await daily(body));
+    return json({ error: "unknown action" }, 400);
+  } catch (e) {
+    console.error(e);
+    return json({ error: String((e as Error).message ?? e) }, 500);
+  }
+});
