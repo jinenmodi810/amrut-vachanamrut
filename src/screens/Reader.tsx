@@ -1,3 +1,4 @@
+import Icon from "../components/Icon";
 import { useEffect, useState } from "react";
 import type { Nav } from "../App";
 import { translate } from "../lib/api";
@@ -51,10 +52,10 @@ export default function Reader({ v, all, nav, onBack }: { v: Vachanamrut; all: V
   return (
     <div className="reader">
       <header className="rbar">
-        <button className="icon" onClick={onBack}>‹</button>
+        <button className="icon" onClick={onBack}><Icon name="back" /></button>
         <div className="seg">{LANGS.map((l) => <button key={l.id} className={lang === l.id ? "on" : ""} onClick={() => setState({ readLang: l.id })}>{l.l}</button>)}</div>
-        <button className="icon" onClick={toggleAudio} title="Listen">{playing ? "⏸" : "🔊"}</button>
-        <button className="icon" onClick={() => setState((x) => ({ bookmarks: saved ? x.bookmarks.filter((b) => b !== v.id) : [...x.bookmarks, v.id] }))}>{saved ? "🔖" : "📑"}</button>
+        <button className="icon" onClick={toggleAudio} aria-label="Listen"><Icon name={playing ? "pause" : "volume"} size={20} /></button>
+        <button className="icon" onClick={() => setState((x) => ({ bookmarks: saved ? x.bookmarks.filter((b) => b !== v.id) : [...x.bookmarks, v.id] }))}><Icon name="bookmark" size={20} fill={saved} /></button>
       </header>
 
       <div className="pad">

@@ -1,3 +1,4 @@
+import Icon from "../components/Icon";
 import { useEffect, useState } from "react";
 import type { Nav } from "../App";
 import { label, type Vachanamrut } from "../lib/data";
@@ -50,7 +51,7 @@ export default function Circles({ all, nav }: { all: Vachanamrut[]; nav: Nav }) 
       {circles?.map((c) => (
         <button key={c.id} className="card circle-card" onClick={() => setOpen(c)}>
           <span className="avatar big">{c.name[0].toUpperCase()}</span>
-          <div className="grow"><b>{c.name}</b><p className="muted small">{c.mandir ?? "Circle"} · code {c.code}</p></div><span className="chev">›</span>
+          <div className="grow"><b>{c.name}</b><p className="muted small">{c.mandir ?? "Circle"} · code {c.code}</p></div><span className="chev"><Icon name="chev" size={18} /></span>
         </button>
       ))}
       {circles && !circles.length && mode === "none" && <div className="card center"><p className="big">🫶</p><p>You're not in a circle yet.</p><p className="muted small">Start one for your sabha or join with a code from a friend.</p></div>}
@@ -108,7 +109,7 @@ function CircleView({ c, all, nav, onBack }: { c: Circle; all: Vachanamrut[]; na
 
   return (
     <div className="pad">
-      <header className="top"><button className="icon" onClick={onBack}>‹</button><div className="grow"><h1 className="h1">{c.name}</h1><p className="muted small">{c.mandir ?? "Circle"} · {rows?.length ?? "…"} members</p></div></header>
+      <header className="top"><button className="icon" onClick={onBack}><Icon name="back" /></button><div className="grow"><h1 className="h1">{c.name}</h1><p className="muted small">{c.mandir ?? "Circle"} · {rows?.length ?? "…"} members</p></div></header>
       <button className="card invite" onClick={invite}><span className="big">🔗</span><div className="grow"><b>Invite friends</b><p className="muted small">Code <b className="code">{c.code}</b> · tap to share</p></div></button>
 
       <section className="card hero">

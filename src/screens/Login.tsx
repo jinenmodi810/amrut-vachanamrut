@@ -66,7 +66,7 @@ export default function Login() {
         <h1>Vachanamrut <span>Sathi</span></h1>
         <p className="muted">Your daily companion for the Vachanamrut.</p>
         <div className="hook-rotator"><p key={h}>{HOOKS[h]}</p></div>
-        <div className="feat-row"><span>🎬 Reels for you</span><span>💬 Sabha as a chat</span><span>🫶 Mandir circles</span></div>
+
 
         {step === "phone" ? (
           <>

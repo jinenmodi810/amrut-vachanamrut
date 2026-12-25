@@ -1,3 +1,4 @@
+import Icon from "../components/Icon";
 import { useEffect, useState } from "react";
 import type { Nav } from "../App";
 import { daily, loadIndex, type Daily } from "../lib/api";
@@ -58,7 +59,7 @@ export default function Paths({ all, nav, openId, onBack }: { all: Vachanamrut[]
     const done = (progress[path.id] ?? []).includes(day);
     return (
       <div className="pad">
-        <header className="top"><button className="icon" onClick={() => setDay(null)}>‹</button><div className="grow"><p className="eyebrow">{path.emoji} {path.title} · Day {day + 1} of 7</p><h1 className="h1 gu">{v.title}</h1></div></header>
+        <header className="top"><button className="icon" onClick={() => setDay(null)}><Icon name="back" /></button><div className="grow"><p className="eyebrow">{path.emoji} {path.title} · Day {day + 1} of 7</p><h1 className="h1 gu">{v.title}</h1></div></header>
         <p className="muted small">{label(v)}{index?.[vid]?.summary ? ` — ${index[vid].summary}` : ""}</p>
         {!card && !err && <><div className="shimmer" /><div className="shimmer" /></>}
         {err && <p className="err">{err}</p>}
@@ -86,7 +87,7 @@ export default function Paths({ all, nav, openId, onBack }: { all: Vachanamrut[]
     const done = progress[path.id] ?? [];
     return (
       <div className="pad">
-        <header className="top"><button className="icon" onClick={() => { setPid(undefined); if (openId) onBack(); }}>‹</button><span /></header>
+        <header className="top"><button className="icon" onClick={() => { setPid(undefined); if (openId) onBack(); }}><Icon name="back" /></button><span /></header>
         <section className={`card path-hero t-${path.color}`}><span className="big">{path.emoji}</span><h1 className="h1">{path.title}</h1><p>{path.blurb}</p>
           <div className="bar big"><i style={{ width: `${(done.length / 7) * 100}%` }} /></div><small>{done.length}/7 days</small></section>
         {!index && <div className="shimmer" />}
@@ -100,7 +101,7 @@ export default function Paths({ all, nav, openId, onBack }: { all: Vachanamrut[]
                 <button className="row" disabled={!unlocked} onClick={() => setDay(i)}>
                   <span className={`dot ${done.includes(i) ? "on" : ""}`}>{done.includes(i) ? "✓" : unlocked ? i + 1 : "🔒"}</span>
                   <span className="rt"><b>Day {i + 1} · {label(v)}</b><span className="muted small">{index?.[id]?.situations?.[0] ?? v.title}</span></span>
-                  <span className="chev">›</span>
+                  <span className="chev"><Icon name="chev" size={18} /></span>
                 </button>
               </li>
             );
@@ -114,7 +115,7 @@ export default function Paths({ all, nav, openId, onBack }: { all: Vachanamrut[]
   const sorted = [...PATHS].sort((a, b) => score(tags, b.themes) - score(tags, a.themes));
   return (
     <div className="pad">
-      <header className="top"><button className="icon" onClick={onBack}>‹</button><h1 className="h1 grow">Struggle Paths</h1></header>
+      <header className="top"><button className="icon" onClick={onBack}><Icon name="back" /></button><h1 className="h1 grow">Struggle Paths</h1></header>
       <p className="muted small">7 days. One vachan, one prasang, one small step each day.</p>
       {sorted.map((p, i) => {
         const d = progress[p.id]?.length ?? 0;

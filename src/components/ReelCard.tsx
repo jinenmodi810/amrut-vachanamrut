@@ -1,3 +1,4 @@
+import Icon from "./Icon";
 import type { Reel } from "../lib/api";
 import { diyaBurst } from "../lib/fx";
 import Scene from "./Scene";
@@ -21,11 +22,11 @@ export default function ReelCard({ r, index, active, saved, onSave, onSend, onSh
         <div className="reel-action">🎯 {r.action}</div>
       </div>
       <div className="reel-rail">
-        <button onClick={onSave} aria-label="Save"><span className={saved ? "liked" : ""}>{saved ? "🔖" : "📑"}</span><small>{saved ? "Saved" : "Save"}</small></button>
-        <button onClick={onSend} aria-label="Send to a friend"><span>📨</span><small>Send</small></button>
-        <button onClick={onShare} aria-label="Share"><span>↗️</span><small>Share</small></button>
-        <button onClick={onAsk} aria-label="Ask about this"><span>🪔</span><small>Ask</small></button>
-        <button onClick={onRead} aria-label="Read the Vachanamrut"><span>📖</span><small>Read</small></button>
+        <button onClick={onSave} aria-label="Save"><span className={saved ? "liked" : ""}><Icon name="bookmark" size={27} fill={saved} /></span><small>{saved ? "Saved" : "Save"}</small></button>
+        <button onClick={onSend} aria-label="Send to a friend"><span><Icon name="paper" size={26} /></span><small>Send</small></button>
+        <button onClick={onShare} aria-label="Share"><span><Icon name="share" size={26} /></span><small>Share</small></button>
+        <button onClick={onAsk} aria-label="Ask about this"><span><Icon name="sparkles" size={26} /></span><small>Ask</small></button>
+        <button onClick={onRead} aria-label="Read the Vachanamrut"><span><Icon name="book" size={26} /></span><small>Read</small></button>
       </div>
       <div className="reel-foot"><b>{r.name}</b> · <span className="gu">{r.title}</span></div>
       {index === 0 && <div className="swipe-hint">↑ swipe</div>}

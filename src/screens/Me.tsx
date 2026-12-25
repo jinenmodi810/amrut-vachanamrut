@@ -1,3 +1,4 @@
+import Icon from "../components/Icon";
 import { useEffect, useState } from "react";
 import type { Nav } from "../App";
 import type { Vachanamrut } from "../lib/data";
@@ -71,7 +72,7 @@ export default function Me({ all, nav, onBack }: { all: Vachanamrut[]; nav: Nav;
 
   return (
     <div className="pad">
-      <header className="top"><button className="icon" onClick={onBack}>‹</button><div className="grow"><h1 className="h1">{p?.name || s.name || "Me"}</h1>{p?.username && <p className="muted small">@{p.username}{p.mandir ? ` · ${p.mandir}` : ""}</p>}</div></header>
+      <header className="top"><button className="icon" onClick={onBack}><Icon name="back" /></button><div className="grow"><h1 className="h1">{p?.name || s.name || "Me"}</h1>{p?.username && <p className="muted small">@{p.username}{p.mandir ? ` · ${p.mandir}` : ""}</p>}</div></header>
       <section className="card">
         <div className="between"><p className="eyebrow">Your feed is tuned for</p><button className="link" onClick={() => nav.go("profile")}>Edit profile</button></div>
         <div className="chips">{topTags.length ? topTags.map(([k]) => <span key={k} className="chip static">{THEME_LABEL[k] ?? k}</span>) : <span className="muted small">Fill in your profile to personalise your feed.</span>}</div>
@@ -85,10 +86,10 @@ export default function Me({ all, nav, onBack }: { all: Vachanamrut[]; nav: Nav;
           <button className="btn primary" disabled={!phone || (otpSent && otp.length < 6)} onClick={linkPhone}>{otpSent ? "Verify" : "Send code"}</button>
         </section>
       )}
-      <div className="quick">
-        <button className="card" onClick={() => nav.go("saved")}>🔖<b>Saved</b></button>
-        <button className="card" onClick={() => nav.go("inbox")}>📨<b>Inbox</b></button>
-        <button className="card" onClick={() => nav.go("life")}>📝<b>Journal</b></button>
+      <div className="group">
+        <button className="g-row" onClick={() => nav.go("saved")}><span className="g-ic c-saffron"><Icon name="bookmark" size={19} /></span><span className="g-tx"><b>Saved reels</b></span><Icon name="chev" size={18} className="g-chev" /></button>
+        <button className="g-row" onClick={() => nav.go("inbox")}><span className="g-ic c-navy"><Icon name="inbox" size={19} /></span><span className="g-tx"><b>Inbox</b></span><Icon name="chev" size={18} className="g-chev" /></button>
+        <button className="g-row" onClick={() => nav.go("life")}><span className="g-ic c-purple"><Icon name="pen" size={19} /></span><span className="g-tx"><b>Journal</b></span><Icon name="chev" size={18} className="g-chev" /></button>
       </div>
       <section className="card level">
         <div className="between"><b>Level {lv.lvl} · {lv.title}</b><span className="muted small">{lv.toNext} XP to next</span></div>
@@ -119,7 +120,7 @@ export default function Me({ all, nav, onBack }: { all: Vachanamrut[]; nav: Nav;
 
         <label className="toggle"><input type="checkbox" checked={s.speakReplies} onChange={(e) => setState({ speakReplies: e.target.checked })} /> Read answers aloud</label>
 
-        <button className="btn wide" onClick={() => setFb(true)}>🐞 Report a bug or idea</button>
+        <button className="btn wide" onClick={() => setFb(true)}><Icon name="bug" size={18} /> Report a bug or idea</button>
         <div className="between">
           <button className="btn ghost" onClick={() => { const blob = new Blob([JSON.stringify({ ...s, translations: undefined }, null, 2)], { type: "application/json" }); const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "amrut-backup.json"; a.click(); }}>Export my data</button>
           <button className="btn ghost" onClick={signOut}>Sign out</button>

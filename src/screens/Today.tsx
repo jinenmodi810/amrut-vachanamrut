@@ -1,3 +1,4 @@
+import Icon from "../components/Icon";
 import { useEffect, useMemo, useState } from "react";
 import type { Nav } from "../App";
 import ScratchCard from "../components/ScratchCard";
@@ -28,7 +29,7 @@ export default function Today({ all, nav }: { all: Vachanamrut[]; nav: Nav }) {
   const tags = p?.tags ?? {};
   const v = all[dailyIndex(all.length)];
   const [card, setCard] = useState<Daily | null>(null);
-  const [index, setIndex] = useState<Index>({});
+  const [, setIndex] = useState<Index>({});
   const [mine, setMine] = useState<Reel | null>(null);
   const [mineErr, setMineErr] = useState(false);
   const [retry, setRetry] = useState(0);
@@ -111,11 +112,11 @@ export default function Today({ all, nav }: { all: Vachanamrut[]; nav: Nav }) {
   }));
 
   const bubbles = [
-    { k: "today", icon: "🪔", label: "Today", ready: true, open: () => { if (card) setStory("today"); else setRetry((n) => n + 1); } },
-    { k: "foryou", icon: "✨", label: "For you", ready: forYou.length > 0, open: () => setStory("foryou") },
-    { k: "path", icon: bestPath.emoji, label: "My path", ready: true, open: () => nav.go(`path:${bestPath.id}`) },
-    { k: "sabha", icon: "💬", label: "Sabha", ready: true, open: () => nav.open(v.id) },
-    { k: "reels", icon: "🎬", label: "Reels", ready: true, open: () => nav.tab("reels") },
+    { k: "today", icon: "sun", label: "Today", ready: true, open: () => { if (card) setStory("today"); else setRetry((n) => n + 1); } },
+    { k: "foryou", icon: "sparkles", label: "For you", ready: forYou.length > 0, open: () => setStory("foryou") },
+    { k: "path", icon: "compass", label: "My path", ready: true, open: () => nav.go(`path:${bestPath.id}`) },
+    { k: "sabha", icon: "chat", label: "Sabha", ready: true, open: () => nav.open(v.id) },
+    { k: "reels", icon: "play", label: "Reels", ready: true, open: () => nav.tab("reels") },
   ];
   const seen = (k: string) => localStorage.getItem(seenKey(k)) === "1";
   const markSeen = (k: string) => { localStorage.setItem(seenKey(k), "1"); bump((n) => n + 1); };
@@ -128,12 +129,14 @@ export default function Today({ all, nav }: { all: Vachanamrut[]; nav: Nav }) {
 
   return (
     <div className="pad home">
-      <header className="top">
-        <div className="grow"><p className="muted small">{greet}{p?.name ? `, ${p.name}` : ""} 🙏</p><h1 className="h1 shine">Jay Swaminarayan</h1></div>
-        <div className="row-actions">
-          <button className="icon" aria-label="Inbox" onClick={() => nav.go("inbox")}>📨{unread > 0 && <i className="dotbadge">{unread}</i>}</button>
-          <button className={`streak ${activeToday ? "lit" : ""}`} onClick={() => nav.go("me")}><span className="flame">🔥</span> {st}</button>
+      <header className="home-head">
+        <div className="hh-row">
+          <p className="kicker">{new Date().toLocaleDateString(undefined, { weekday: "long", month: "short", day: "numeric" })}</p>
+          <button className="icon-btn" aria-label="Inbox" onClick={() => nav.go("inbox")}><Icon name="inbox" />{unread > 0 && <i className="dotbadge">{unread}</i>}</button>
+          <button className={`streak-pill ${activeToday ? "lit" : ""}`} aria-label="Your progress" onClick={() => nav.go("me")}><Icon name="flame" size={17} fill className="flame" /><b>{st}</b></button>
         </div>
+        <h1 className="title">Jay Swaminarayan{p?.name ? <span className="tname">, {p.name}</span> : null}</h1>
+        <p className="greet">{greet} 🙏</p>
       </header>
 
       {!activeToday && st > 0 && hour >= 17 && (
@@ -144,7 +147,7 @@ export default function Today({ all, nav }: { all: Vachanamrut[]; nav: Nav }) {
         {bubbles.map((b) => (
           <button key={b.k} className={`bubble ${seen(b.k) ? "seen" : ""} ${b.ready ? "" : "wait"}`} disabled={!b.ready}
             onClick={() => { markSeen(b.k); b.open(); }}>
-            <span className="ring"><span className="in">{b.icon}</span></span><small>{b.label}</small>
+            <span className="ring"><span className={`in b-${b.k}`}><Icon name={b.icon} size={28} stroke={1.7} /></span></span><small>{b.label}</small>
           </button>
         ))}
       </div>
@@ -157,7 +160,7 @@ export default function Today({ all, nav }: { all: Vachanamrut[]; nav: Nav }) {
         </div>
       )}
 
-      <p className="eyebrow sec">Your vachan today</p>
+      <div className="sec-head"><h2>Your vachan today</h2><span className="muted small">New every morning</span></div>
       {!mine ? (
         <div className="scratch"><div className="mine t-night center">
           {mineErr ? <><p>Couldn't load your vachan.</p><button className="btn primary" onClick={() => setRetry((n) => n + 1)}>Try again</button></>
@@ -182,27 +185,29 @@ export default function Today({ all, nav }: { all: Vachanamrut[]; nav: Nav }) {
       </ScratchCard>
       )}
 
-      <div className="stats">
-        <div className="stat"><b>Lv {lv.lvl}</b><span>{lv.title}</span><div className="bar"><i style={{ width: `${lv.pct * 100}%` }} /></div></div>
-        <div className="stat"><b>{p?.xp ?? s.xp}</b><span>XP</span></div>
-        <div className="stat"><b>{Object.keys(s.read).length}/273</b><span>read</span></div>
-      </div>
+      <button className="card progress-card" onClick={() => nav.go("me")}>
+        <div className="ring-prog" style={{ ["--p" as string]: `${Math.round(lv.pct * 100)}` }}><b>{lv.lvl}</b><small>LEVEL</small></div>
+        <div className="grow">
+          <b className="pc-title">{lv.title}</b>
+          <p className="muted small">{lv.toNext} XP to level {lv.lvl + 1}</p>
+          <div className="pc-stats"><span><b>{p?.xp ?? s.xp}</b> XP</span><span><b>{st}</b> day streak</span><span><b>{Object.keys(s.read).length}</b>/273 read</span></div>
+        </div>
+      </button>
 
+      <div className="sec-head"><h2>Your path</h2><button className="link" onClick={() => nav.go("paths")}>See all</button></div>
       <button className={`card path-card t-${bestPath.color}`} onClick={() => nav.go(`path:${bestPath.id}`)}>
-        <span className="big">{bestPath.emoji}</span>
-        <div className="grow"><span className="badge-pill">Your path</span><b>{bestPath.title}</b><p className="small">{bestPath.blurb}</p></div><span className="chev">›</span>
+        <span className="path-emoji">{bestPath.emoji}</span>
+        <div className="grow"><span className="badge-pill">7-day path · picked for you</span><b className="pt">{bestPath.title}</b><p className="small clamp2">{bestPath.blurb}</p></div>
+        <span className="chev"><Icon name="chev" size={18} /></span>
       </button>
 
-      <div className="quick">
-        <button className="card" onClick={() => nav.go("paths")}>🧭<b>All paths</b></button>
-        <button className="card" onClick={() => nav.go("library")}>📖<b>Read all 273</b></button>
-        <button className="card" onClick={() => nav.go("life")}>📝<b>Journal</b></button>
+      <div className="sec-head"><h2>Explore</h2></div>
+      <div className="group">
+        <button className="g-row" onClick={() => nav.tab("ask")}><span className="g-ic c-saffron"><Icon name="mic" size={19} /></span><span className="g-tx"><b>Ask anything</b><small>Speak your worry, get the vachan</small></span><Icon name="chev" size={18} className="g-chev" /></button>
+        <button className="g-row" onClick={() => nav.go("library")}><span className="g-ic c-navy"><Icon name="book" size={19} /></span><span className="g-tx"><b>Read all 273</b><small>Gujarati · English · हिन्दी</small></span><Icon name="chev" size={18} className="g-chev" /></button>
+        <button className="g-row" onClick={() => nav.go("paths")}><span className="g-ic c-green"><Icon name="compass" size={19} /></span><span className="g-tx"><b>Struggle paths</b><small>7 days, one small step a day</small></span><Icon name="chev" size={18} className="g-chev" /></button>
+        <button className="g-row" onClick={() => nav.go("life")}><span className="g-ic c-purple"><Icon name="pen" size={19} /></span><span className="g-tx"><b>Journal</b><small>Private, only on this phone</small></span><Icon name="chev" size={18} className="g-chev" /></button>
       </div>
-
-      <button className="card ask-cta" onClick={() => nav.tab("ask")}>
-        <span className="big">🎙️</span>
-        <div><b>Something on your mind?</b><p className="muted small">Ask by voice. Get an answer from the Vachanamrut{index && Object.keys(index).length ? "" : ""}.</p></div>
-      </button>
 
       {story === "today" && todaySlides.length > 0 && <Stories title={`Today · ${label(v)}`} slides={todaySlides} onClose={() => setStory(null)} onDone={() => award(5, "story")} />}
       {story === "foryou" && foryouSlides.length > 0 && <Stories title="For you" slides={foryouSlides} onClose={() => setStory(null)} onDone={() => award(5, "story")} />}

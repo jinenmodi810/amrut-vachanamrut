@@ -1,3 +1,4 @@
+import Icon from "../components/Icon";
 import { useEffect, useRef, useState } from "react";
 import type { Nav } from "../App";
 import { ask } from "../lib/api";
@@ -54,17 +55,18 @@ export default function Ask({ nav, draft, clearDraft }: { nav: Nav; draft: strin
       <header className="pad top">
         <div><h1 className="h1">Ask Sathi</h1><p className="muted small">Answers from the Vachanamrut{s.useLife && s.life.length ? ", shaped by your life notes" : ""}</p></div>
         <div className="row-actions">
-          <button className={`icon ${s.speakReplies ? "on" : ""}`} onClick={() => { stopSpeaking(); setState({ speakReplies: !s.speakReplies }); }} title="Read answers aloud">{s.speakReplies ? "🔊" : "🔈"}</button>
-          {!!s.chat.length && <button className="icon" onClick={() => setState({ chat: [] })} title="New chat">✚</button>}
+          <button className={`icon ${s.speakReplies ? "on" : ""}`} onClick={() => { stopSpeaking(); setState({ speakReplies: !s.speakReplies }); }} aria-label="Read answers aloud"><Icon name={s.speakReplies ? "volume" : "mute"} size={20} /></button>
+          {!!s.chat.length && <button className="icon" onClick={() => setState({ chat: [] })} aria-label="New chat"><Icon name="plus" size={20} /></button>}
         </div>
       </header>
 
       <div className="chat pad">
         {!s.chat.length && (
           <div className="empty">
-            <div className="logo big">🪔</div>
-            <p className="muted">Tap the mic and talk about what's on your mind, or try:</p>
-            <div className="starters">{STARTERS.map((t) => <button key={t} className="chip" onClick={() => send(t)}>{t}</button>)}</div>
+            <div className="empty-ic"><Icon name="sparkles" size={34} stroke={1.6} /></div>
+            <h2>What's on your mind?</h2>
+            <p className="muted small">Speak or type. Sathi answers from the Vachanamrut, with the exact vachan and what to do today.</p>
+            <div className="group starters">{STARTERS.map((t) => <button key={t} className="g-row" onClick={() => send(t)}><span className="g-ic c-soft"><Icon name="chat" size={17} /></span><span className="g-tx"><b>{t}</b></span><Icon name="chev" size={16} className="g-chev" /></button>)}</div>
           </div>
         )}
         {s.chat.map((t, i) => <Bubble key={i} t={t} nav={nav} lang={s.lang} />)}
@@ -74,11 +76,11 @@ export default function Ask({ nav, draft, clearDraft }: { nav: Nav; draft: strin
       </div>
 
       <div className="composer">
-        {canListen() && <button className={`mic ${listening ? "live" : ""}`} onClick={mic}>{listening ? "■" : "🎙️"}</button>}
+        {canListen() && <button className={`mic ${listening ? "live" : ""}`} onClick={mic} aria-label="Speak">{listening ? <Icon name="pause" size={20} /> : <Icon name="mic" size={21} />}</button>}
         <textarea rows={1} className="input" placeholder={listening ? "Listening…" : "Ask anything…"} value={input}
           onChange={(e) => setInput(e.target.value)}
           onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); } }} />
-        <button className="send" onClick={() => send()} disabled={!input.trim() || busy}>↑</button>
+        <button className="send" onClick={() => send()} disabled={!input.trim() || busy} aria-label="Send"><Icon name="send" size={20} stroke={2.4} /></button>
       </div>
     </div>
   );
@@ -103,7 +105,7 @@ function Bubble({ t, nav, lang }: { t: ChatTurn; nav: Nav; lang: string }) {
       {!!d?.refs?.length && (
         <div className="refs">{d.refs.map((r) => <button key={r.id} className="chip" onClick={() => nav.open(r.id)} title={r.why}>📖 {r.name}</button>)}</div>
       )}
-      <button className="listen" onClick={() => speak(t.text, lang)}>🔊 Listen</button>
+      <button className="listen" onClick={() => speak(t.text, lang)}><Icon name="volume" size={15} /> Listen</button>
     </div>
   );
 }

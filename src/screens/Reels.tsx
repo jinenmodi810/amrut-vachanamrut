@@ -1,3 +1,4 @@
+import Icon from "../components/Icon";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Nav } from "../App";
 import ReelCard from "../components/ReelCard";
@@ -119,10 +120,10 @@ export default function Reels({ all, nav }: { all: Vachanamrut[]; nav: Nav }) {
       <div className="reels-top">
         <b>For You</b>
         <div className="row-actions">
-          <button className="pill" onClick={() => nav.go("saved")}>🔖 Saved</button>
-          <button className={`pill ${amb ? "on" : ""}`} onClick={() => setAmb(toggleAmbient())} aria-label="Ambient tanpura">🎵</button>
+          <button className="pill ic-pill" onClick={() => nav.go("saved")} aria-label="Saved"><Icon name="bookmark" size={19} /></button>
+          <button className={`pill ic-pill ${amb ? "on" : ""}`} onClick={() => setAmb(toggleAmbient())} aria-label="Ambient tanpura"><Icon name="music" size={19} /></button>
           <button className={`pill ${voice ? "on" : ""}`} aria-label="Narrator"
-            onClick={() => { const v = !voice; if (v) unlockAudio(); else stopNarration(); localStorage.setItem("amrut:voice", v ? "1" : "0"); setVoice(v); }}>{voice ? "🔊 Voice" : "🔈 Voice"}</button>
+            onClick={() => { const v = !voice; if (v) unlockAudio(); else stopNarration(); localStorage.setItem("amrut:voice", v ? "1" : "0"); setVoice(v); }}><Icon name={voice ? "volume" : "mute"} size={19} /><span>Voice</span></button>
         </div>
       </div>
 

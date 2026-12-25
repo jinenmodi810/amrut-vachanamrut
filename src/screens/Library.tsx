@@ -1,3 +1,4 @@
+import Icon from "../components/Icon";
 import { useMemo, useState } from "react";
 import type { Nav } from "../App";
 import { SECTIONS, label, type Vachanamrut } from "../lib/data";
@@ -24,16 +25,16 @@ export default function Library({ all, nav }: { all: Vachanamrut[]; nav: Nav }) 
       <p className="muted small">{Object.keys(read).length} of {all.length} read</p>
       {nextUnread && (
         <button className="card continue" onClick={() => nav.open(nextUnread.id)}>
-          <span className="eyebrow">Continue journey</span><b>{label(nextUnread)}</b><span className="gu muted">{nextUnread.title}</span>
+          <span className="cont-ic"><Icon name="play" size={26} /></span><span className="grow"><span className="eyebrow">Continue reading</span><b>{label(nextUnread)}</b><span className="gu muted">{nextUnread.title}</span></span>
         </button>
       )}
-      <input className="input search" placeholder="Search: Gadhada I 37, or a Gujarati word (માયા)…" value={q} onChange={(e) => setQ(e.target.value)} />
+      <label className="search-box"><Icon name="search" size={18} /><input placeholder="Search Gadhada I 37, માયા…" value={q} onChange={(e) => setQ(e.target.value)} />{q && <button onClick={() => setQ("")} aria-label="Clear"><Icon name="x" size={16} /></button>}</label>
       {!q && (
         <div className="chips scroll">
           {[...SECTIONS, "Saved"].map((s) => {
             const items = all.filter((v) => v.section === s);
             const n = items.filter((v) => read[v.id]).length;
-            return <button key={s} className={`chip ${sec === s ? "on" : ""}`} onClick={() => setSec(s)}>{s === "Saved" ? `🔖 Saved` : `${s} · ${n}/${items.length}`}</button>;
+            return <button key={s} className={`chip ${sec === s ? "on" : ""}`} onClick={() => setSec(s)}>{s === "Saved" ? "Saved" : <>{s}<i className="cnt">{n}/{items.length}</i></>}</button>;
           })}
         </div>
       )}
@@ -41,9 +42,9 @@ export default function Library({ all, nav }: { all: Vachanamrut[]; nav: Nav }) 
         {list.map((v) => (
           <li key={v.id}>
             <button className="row" onClick={() => nav.open(v.id)}>
-              <span className={`dot ${read[v.id] ? "on" : ""}`}>{read[v.id] ? "✓" : v.number}</span>
+              <span className={`dot ${read[v.id] ? "on" : ""}`}>{read[v.id] ? <Icon name="check" size={16} stroke={2.6} /> : v.number}</span>
               <span className="rt"><b>{label(v)}</b><span className="gu muted">{v.title}</span></span>
-              <span className="chev">›</span>
+              <span className="chev"><Icon name="chev" size={18} /></span>
             </button>
           </li>
         ))}

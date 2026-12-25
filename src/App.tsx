@@ -1,3 +1,4 @@
+import Icon from "./components/Icon";
 import { useEffect, useState } from "react";
 import { getState, hydrate, setState, useStore } from "./lib/store";
 import { loadAll, type Vachanamrut } from "./lib/data";
@@ -27,11 +28,11 @@ export type Page = "me" | "saved" | "inbox" | "life" | "paths" | "profile" | "li
 export type Nav = { tab: (t: Tab) => void; open: (id: number) => void; askAbout: (q: string) => void; go: (p: Page) => void };
 
 const TABS: { id: Tab; icon: string; label: string }[] = [
-  { id: "today", icon: "🏠", label: "Home" },
-  { id: "reels", icon: "🎬", label: "Reels" },
-  { id: "ask", icon: "🪔", label: "Ask" },
-  { id: "read", icon: "📖", label: "Read" },
-  { id: "circles", icon: "🫶", label: "Circles" },
+  { id: "today", icon: "home", label: "Home" },
+  { id: "reels", icon: "reels", label: "Reels" },
+  { id: "ask", icon: "sparkles", label: "Ask" },
+  { id: "read", icon: "book", label: "Read" },
+  { id: "circles", icon: "users", label: "Circles" },
 ];
 
 export default function App() {
@@ -114,7 +115,7 @@ export default function App() {
   if (v) body = <Reader v={v} all={all} nav={nav} onBack={() => setReading(null)} />;
   else if (page === "me") body = <Me all={all} nav={nav} onBack={back} />;
   else if (page === "saved" || page === "inbox") body = <ReelList kind={page} nav={nav} onBack={back} />;
-  else if (page === "life") body = <><div className="pad backbar"><button className="icon" onClick={back}>‹</button></div><Life nav={nav} /></>;
+  else if (page === "life") body = <><div className="pad backbar"><button className="icon" onClick={back}><Icon name="back" /></button></div><Life nav={nav} /></>;
   else if (page === "paths") body = <Paths all={all} nav={nav} onBack={back} />;
   else if (page?.startsWith("path:")) body = <Paths all={all} nav={nav} openId={page.slice(5)} onBack={back} />;
   else if (tab === "today") body = <Today all={all} nav={nav} />;
@@ -132,7 +133,7 @@ export default function App() {
       <nav className="tabbar">
         {TABS.map((t) => (
           <button key={t.id} className={`tab ${t.id === tab && !overlay ? "on" : ""} ${t.id === "ask" ? "center" : ""}`} onClick={() => nav.tab(t.id)}>
-            <span className="ti">{t.icon}</span><span className="tl">{t.label}</span>
+            <span className="ti"><Icon name={t.icon} size={t.id === "ask" ? 26 : 24} stroke={t.id === tab && !overlay ? 2.2 : 1.8} /></span><span className="tl">{t.label}</span>
           </button>
         ))}
       </nav>

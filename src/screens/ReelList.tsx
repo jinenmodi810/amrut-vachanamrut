@@ -1,3 +1,4 @@
+import Icon from "../components/Icon";
 import { useEffect, useState } from "react";
 import type { Nav } from "../App";
 import ReelCard from "../components/ReelCard";
@@ -50,7 +51,7 @@ export default function ReelList({ kind, nav, onBack }: { kind: "saved" | "inbox
 
   return (
     <div className="pad">
-      <header className="top"><button className="icon" onClick={onBack}>‹</button><h1 className="h1 grow">{kind === "saved" ? "Saved" : "Inbox"}</h1></header>
+      <header className="top"><button className="icon" onClick={onBack}><Icon name="back" /></button><h1 className="h1 grow">{kind === "saved" ? "Saved" : "Inbox"}</h1></header>
       {!items && <><div className="shimmer" /><div className="shimmer" /></>}
       {items && !items.length && <p className="muted">{kind === "saved" ? "Tap 📑 on any reel to save it here." : "When friends send you reels, they show up here."}</p>}
       <div className="reel-grid">
