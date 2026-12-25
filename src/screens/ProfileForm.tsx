@@ -1,0 +1,118 @@
+import { useState } from "react";
+import { profileTags } from "../lib/api";
+import { sb, errText, type Profile } from "../lib/supabase";
+import { setState, type Lang } from "../lib/store";
+import { AGES, GOALS, ROLES, STRUGGLES } from "../lib/themes";
+
+const LANGS: { id: Lang; label: string }[] = [
+  { id: "en", label: "English" }, { id: "hinglish", label: "Hinglish" }, { id: "hi", label: "हिन्दी" }, { id: "gu", label: "ગુજરાતી" },
+];
+
+function Chips({ options, value, onChange, multi = true, max = 5 }: { options: string[]; value: string[]; onChange: (v: string[]) => void; multi?: boolean; max?: number }) {
+  return (
+    <div className="chips">
+      {options.map((o) => {
+        const on = value.includes(o);
+        return <button key={o} type="button" className={`chip ${on ? "on" : ""}`} onClick={() => {
+          if (!multi) onChange([o]);
+          else onChange(on ? value.filter((x) => x !== o) : value.length >= max ? value : [...value, o]);
+        }}>{o}</button>;
+      })}
+    </div>
+  );
+}
+
+/** First-run form (and "Edit profile"). Saved to Supabase; AI turns it into theme weights for the feed. */
+export default function ProfileForm({ existing, onDone }: { existing?: Profile | null; onDone: (p: Profile) => void }) {
+  const [step, setStep] = useState(0);
+  const [name, setName] = useState(existing?.name ?? "");
+  const [username, setUsername] = useState(existing?.username ?? "");
+  const [age, setAge] = useState<string[]>(existing?.age_range ? [existing.age_range] : []);
+  const [role, setRole] = useState<string[]>(existing?.role ? [existing.role] : []);
+  const [struggles, setStruggles] = useState<string[]>(existing?.struggles ?? []);
+  const [goals, setGoals] = useState<string[]>(existing?.goals ?? []);
+  const [about, setAbout] = useState(existing?.about ?? "");
+  const [mandir, setMandir] = useState(existing?.mandir ?? "");
+  const [lang, setLang] = useState<Lang>((existing?.lang as Lang) ?? "en");
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
+
+  const steps = 4;
+  const next = () => {
+    setErr("");
+    if (step === 0 && (!name.trim() || !/^[a-z0-9_]{3,20}$/.test(username))) { setErr("Add your name and a username (3–20 lowercase letters, numbers or _)."); return; }
+    if (step === 1 && (!age.length || !role.length)) { setErr("Pick your age and what you do."); return; }
+    setStep(step + 1);
+  };
+
+  const save = async () => {
+    setErr(""); setBusy(true);
+    try {
+      const { data: u } = await sb.auth.getUser();
+      if (!u.user) throw new Error("Please sign in again");
+      const row = {
+        id: u.user.id, name: name.trim(), username, age_range: age[0], role: role[0], struggles, goals,
+        about: about.trim().slice(0, 1000), mandir: mandir.trim() || null, lang, updated_at: new Date().toISOString(),
+      };
+      const { data, error } = await sb.from("profiles").upsert(row).select().single();
+      if (error) throw error;
+      let p = data as Profile;
+      try { const t = await profileTags(); p = { ...p, tags: t.tags }; } catch { /* feed still works without tags */ }
+      setState({ profile: p, lang, name: p.name, onboarded: true });
+      onDone(p);
+    } catch (e) { setErr(errText(e)); } finally { setBusy(false); }
+  };
+
+  return (
+    <div className="onb form">
+      <div className="onb-glow" />
+      <div className="onb-card">
+        <div className="steps-dots">{[...Array(steps)].map((_, i) => <i key={i} className={i <= step ? "on" : ""} />)}</div>
+
+        {step === 0 && (<>
+          <h1 className="h1">Jay Swaminarayan 🙏</h1>
+          <p className="muted left">Let's make Amrut yours. This takes a minute.</p>
+          <h2>Your name</h2>
+          <input className="input" value={name} onChange={(e) => setName(e.target.value)} placeholder="First name" autoComplete="given-name" />
+          <h2>Pick a username</h2>
+          <div className="at"><span>@</span><input className="input" value={username} onChange={(e) => setUsername(e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, ""))} placeholder="jinen_m" autoCapitalize="none" autoCorrect="off" /></div>
+          <p className="muted tiny left">Friends use this to send you reels and add you to circles.</p>
+        </>)}
+
+        {step === 1 && (<>
+          <h2>Your age</h2>
+          <Chips options={AGES} value={age} onChange={setAge} multi={false} />
+          <h2>What do you do?</h2>
+          <Chips options={ROLES} value={role} onChange={setRole} multi={false} />
+          <h2>Your mandir <span className="muted small">(optional)</span></h2>
+          <input className="input" value={mandir} onChange={(e) => setMandir(e.target.value)} placeholder="e.g. Bartlett, IL" />
+        </>)}
+
+        {step === 2 && (<>
+          <h2>What's on your mind lately?</h2>
+          <p className="muted small left">Pick up to 5. Your feed and paths are built around these.</p>
+          <Chips options={STRUGGLES} value={struggles} onChange={setStruggles} />
+          <h2>Tell us more <span className="muted small">(optional)</span></h2>
+          <textarea className="input" rows={4} value={about} onChange={(e) => setAbout(e.target.value)} maxLength={1000}
+            placeholder="e.g. IT engineer in Chicago, waiting on H-1B lottery results, parents want me to move back…" />
+          <p className="muted tiny left">🔒 Only you can see this. It's used to pick which Vachanamruts you see.</p>
+        </>)}
+
+        {step === 3 && (<>
+          <h2>What do you want from Amrut?</h2>
+          <Chips options={GOALS} value={goals} onChange={setGoals} max={3} />
+          <h2>Answer me in</h2>
+          <Chips options={LANGS.map((l) => l.label)} value={[LANGS.find((l) => l.id === lang)!.label]} onChange={(v) => setLang(LANGS.find((l) => l.label === v[0])!.id)} multi={false} />
+        </>)}
+
+        {err && <p className="err">{err}</p>}
+        <div className="form-nav">
+          {step > 0 && <button className="btn ghost" onClick={() => setStep(step - 1)} disabled={busy}>Back</button>}
+          {step < steps - 1
+            ? <button className="btn primary" onClick={next}>Next</button>
+            : <button className="btn primary" onClick={save} disabled={busy}>{busy ? "Building your feed…" : existing ? "Save" : "Build my feed ✨"}</button>}
+        </div>
+      </div>
+    </div>
+  );
+}

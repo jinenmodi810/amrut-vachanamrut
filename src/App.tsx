@@ -1,6 +1,9 @@
 import { useEffect, useState } from "react";
-import { hydrate, useStore } from "./lib/store";
+import { getState, hydrate, setState, useStore } from "./lib/store";
 import { loadAll, type Vachanamrut } from "./lib/data";
+import { loadProfile, useSession } from "./lib/supabase";
+import { loadSavedKeys } from "./lib/saves";
+import { reelByKey, type Reel } from "./lib/api";
 import Today from "./screens/Today";
 import Library from "./screens/Library";
 import Reader from "./screens/Reader";
@@ -8,27 +11,62 @@ import Ask from "./screens/Ask";
 import Life from "./screens/Life";
 import Me from "./screens/Me";
 import Reels from "./screens/Reels";
-import Onboarding from "./screens/Onboarding";
+import Login from "./screens/Login";
+import ProfileForm from "./screens/ProfileForm";
+import ReelList from "./screens/ReelList";
+import Paths from "./screens/Paths";
+import Circles from "./screens/Circles";
+import ReelCard from "./components/ReelCard";
+import SendSheet from "./components/SendSheet";
+import { toggleSave } from "./lib/saves";
+import { shareReel } from "./lib/share";
 
-export type Tab = "today" | "reels" | "read" | "ask" | "life" | "me";
-export type Nav = { tab: (t: Tab) => void; open: (id: number) => void; askAbout: (q: string) => void };
+export type Tab = "today" | "reels" | "ask" | "read" | "circles";
+/** Pages that open on top of the tabs. */
+export type Page = "me" | "saved" | "inbox" | "life" | "paths" | "profile" | "library" | `path:${string}`;
+export type Nav = { tab: (t: Tab) => void; open: (id: number) => void; askAbout: (q: string) => void; go: (p: Page) => void };
 
 const TABS: { id: Tab; icon: string; label: string }[] = [
-  { id: "today", icon: "☀️", label: "Today" },
+  { id: "today", icon: "🏠", label: "Home" },
   { id: "reels", icon: "🎬", label: "Reels" },
   { id: "ask", icon: "🪔", label: "Ask" },
   { id: "read", icon: "📖", label: "Read" },
-  { id: "life", icon: "📝", label: "My Life" },
+  { id: "circles", icon: "🫶", label: "Circles" },
 ];
 
 export default function App() {
+  const session = useSession();
+  const profile = useStore((s) => s.profile);
+  const [profileLoaded, setProfileLoaded] = useState(false);
   const [all, setAll] = useState<Vachanamrut[]>([]);
-  const [tab, setTab] = useState<Tab>("today");
+  const [tab, setTab] = useState<Tab>(() => (new URLSearchParams(location.search).get("join") ? "circles" : "today"));
+  const [page, setPage] = useState<Page | null>(null);
   const [reading, setReading] = useState<number | null>(null);
   const [draft, setDraft] = useState("");
-  const onboarded = useStore((s) => s.onboarded);
+  const [shared, setShared] = useState<Reel | null>(null);
+  const [sending, setSending] = useState<Reel | null>(null);
+  const savedKeys = useStore((s) => s.savedKeys);
 
   useEffect(() => { hydrate(); loadAll().then(setAll); }, []);
+
+  // After sign-in: load profile + saves.
+  useEffect(() => {
+    if (!session) { setProfileLoaded(session === null); return; }
+    setProfileLoaded(false);
+    loadProfile().then((p) => {
+      setState({ profile: p, ...(p ? { lang: (p.lang as never) ?? getState().lang, name: p.name, onboarded: true } : {}) });
+      setProfileLoaded(true);
+    });
+    loadSavedKeys();
+  }, [session?.user.id]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Shared reel links: ?r=37-1
+  useEffect(() => {
+    const key = new URLSearchParams(location.search).get("r");
+    if (!key || !all.length || !session) return;
+    const names = (id: number) => { const v = all.find((x) => x.id === id); return { name: v ? `${v.section} ${v.number}` : "", title: v?.title ?? "" }; };
+    reelByKey(key, getState().lang, names).then((r) => { if (r) setShared(r); history.replaceState(null, "", location.pathname); });
+  }, [all.length, session]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // iPhone: hide the tab bar while the keyboard is up.
   useEffect(() => {
@@ -40,33 +78,60 @@ export default function App() {
   }, []);
 
   const nav: Nav = {
-    tab: (t) => { setReading(null); setTab(t); },
+    tab: (t) => { setReading(null); setPage(null); setTab(t); },
     open: (id) => setReading(id),
-    askAbout: (q) => { setDraft(q); setReading(null); setTab("ask"); },
+    askAbout: (q) => { setDraft(q); setReading(null); setPage(null); setTab("ask"); },
+    go: (p) => { setReading(null); if (p === "library") { setPage(null); setTab("read"); } else setPage(p); },
   };
 
-  if (!onboarded) return <Onboarding />;
-  if (!all.length) return <div className="splash"><div className="logo">🪔</div><p>Loading Vachanamrut…</p></div>;
+  if (session === undefined || (session && !profileLoaded)) return <Splash />;
+  if (!session) return <Login />;
+  if (!profile) return <ProfileForm onDone={() => setTab("reels")} />;
+  if (page === "profile") return <ProfileForm existing={profile} onDone={() => setPage("me")} />;
+  if (!all.length) return <Splash />;
 
   const v = reading != null ? all.find((x) => x.id === reading) : undefined;
+  const back = () => setPage(null);
+  let body;
+  if (v) body = <Reader v={v} all={all} nav={nav} onBack={() => setReading(null)} />;
+  else if (page === "me") body = <Me all={all} nav={nav} onBack={back} />;
+  else if (page === "saved" || page === "inbox") body = <ReelList kind={page} nav={nav} onBack={back} />;
+  else if (page === "life") body = <><div className="pad backbar"><button className="icon" onClick={back}>‹</button></div><Life nav={nav} /></>;
+  else if (page === "paths") body = <Paths all={all} nav={nav} onBack={back} />;
+  else if (page?.startsWith("path:")) body = <Paths all={all} nav={nav} openId={page.slice(5)} onBack={back} />;
+  else if (tab === "today") body = <Today all={all} nav={nav} />;
+  else if (tab === "reels") body = <Reels all={all} nav={nav} />;
+  else if (tab === "ask") body = <Ask nav={nav} draft={draft} clearDraft={() => setDraft("")} />;
+  else if (tab === "read") body = <Library all={all} nav={nav} />;
+  else body = <Circles all={all} nav={nav} />;
+
+  const overlay = !!v || !!page;
   return (
     <div className="app">
-      <main className={`screen ${!v && tab === "reels" ? "full" : ""} ${!v && tab === "ask" ? "chatmode" : ""}`} key={reading ?? tab}>
-        {v ? <Reader v={v} all={all} nav={nav} onBack={() => setReading(null)} />
-          : tab === "today" ? <Today all={all} nav={nav} />
-          : tab === "reels" ? <Reels all={all} nav={nav} />
-          : tab === "read" ? <Library all={all} nav={nav} />
-          : tab === "ask" ? <Ask nav={nav} draft={draft} clearDraft={() => setDraft("")} />
-          : tab === "life" ? <Life nav={nav} />
-          : <Me all={all} nav={nav} />}
+      <main className={`screen ${!overlay && tab === "reels" ? "full" : ""} ${!overlay && tab === "ask" ? "chatmode" : ""} ${page === "saved" || page === "inbox" ? "" : ""}`} key={`${reading ?? ""}${page ?? ""}${tab}`}>
+        {body}
       </main>
       <nav className="tabbar">
         {TABS.map((t) => (
-          <button key={t.id} className={`tab ${t.id === tab && !v ? "on" : ""} ${t.id === "ask" ? "center" : ""}`} onClick={() => nav.tab(t.id)}>
+          <button key={t.id} className={`tab ${t.id === tab && !overlay ? "on" : ""} ${t.id === "ask" ? "center" : ""}`} onClick={() => nav.tab(t.id)}>
             <span className="ti">{t.icon}</span><span className="tl">{t.label}</span>
           </button>
         ))}
       </nav>
+
+      {shared && (
+        <div className="shared-overlay">
+          <div className="reels-top"><button className="pill" onClick={() => setShared(null)}>✕ Close</button><b>Shared with you</b></div>
+          <ReelCard r={shared} saved={savedKeys.includes(shared.key)} height="100dvh" onSave={() => toggleSave(shared)} onSend={() => setSending(shared)}
+            onShare={() => shareReel(shared)} onAsk={() => { setShared(null); nav.askAbout(`Explain this from ${shared.name}: "${shared.gujarati}"`); }}
+            onRead={() => { setShared(null); nav.open(shared.id); }} />
+        </div>
+      )}
+      {sending && <SendSheet reel={sending} onClose={() => setSending(null)} />}
     </div>
   );
+}
+
+function Splash() {
+  return <div className="splash"><img src="apple-touch-icon.png" alt="" className="app-icon" /><p className="muted">Jay Swaminarayan 🙏</p></div>;
 }

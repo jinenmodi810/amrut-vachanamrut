@@ -8,8 +8,6 @@ export default function Life({ nav }: { nav: Nav }) {
   const s = useStore((x) => x);
   const [text, setText] = useState("");
   const [mood, setMood] = useState<string | undefined>();
-  const [editProfile, setEditProfile] = useState(false);
-  const [profile, setProfile] = useState(s.profile);
 
   const add = () => {
     if (!text.trim()) return;
@@ -20,13 +18,11 @@ export default function Life({ nav }: { nav: Nav }) {
   return (
     <div className="pad">
       <h1 className="h1">My Life</h1>
-      <p className="muted small">🔒 Private journal, stored only on this phone. When you ask a question, your recent notes are sent along (not saved on the server) so answers fit your life.</p>
+      <p className="muted small">🔒 Your journal stays only on this phone. When you ask a question, recent notes are sent along so answers fit your life — they're not saved on the server.</p>
 
       <section className="card">
-        <div className="between"><p className="eyebrow">About me</p><button className="link" onClick={() => { if (editProfile) setState({ profile }); setEditProfile(!editProfile); }}>{editProfile ? "Save" : "Edit"}</button></div>
-        {editProfile
-          ? <textarea className="input" rows={3} value={profile} onChange={(e) => setProfile(e.target.value)} placeholder="Who you are, what you do, your goals" />
-          : <p className={s.profile ? "" : "muted"}>{s.profile || "Add a few lines about yourself."}</p>}
+        <div className="between"><p className="eyebrow">About me</p><button className="link" onClick={() => nav.go("profile")}>Edit</button></div>
+        <p className={s.profile?.about ? "" : "muted"}>{s.profile ? [s.profile.role, ...s.profile.struggles].filter(Boolean).join(" · ") : ""}{s.profile?.about ? ` — ${s.profile.about}` : ""}</p>
       </section>
 
       <section className="card">

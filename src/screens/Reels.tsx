@@ -1,43 +1,52 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Nav } from "../App";
-import { reels as fetchReels, type Reel } from "../lib/api";
+import ReelCard from "../components/ReelCard";
+import SendSheet from "../components/SendSheet";
+import { loadIndex, reels as fetchReels, type Reel } from "../lib/api";
 import type { Vachanamrut } from "../lib/data";
 import { speak, stopSpeaking } from "../lib/device";
+import { toggleSave } from "../lib/saves";
+import { shareReel } from "../lib/share";
 import { award, getState, setState, today, useStore } from "../lib/store";
+import { rankFor, topMatch, type Index } from "../lib/themes";
 
 const BATCH = 3; // Vachanamruts per request → ~9 reels
 const CACHE = "amrut:reels:";
-
-function shuffled(n: number): number[] {
-  const a = Array.from({ length: n }, (_, i) => i + 1);
-  for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
-  return a;
-}
+const SEEN = "amrut:reels-seen";
 
 export default function Reels({ all, nav }: { all: Vachanamrut[]; nav: Nav }) {
   const lang = useStore((s) => s.lang);
-  const liked = useStore((s) => s.likedReels);
+  const savedKeys = useStore((s) => s.savedKeys);
+  const tags = useStore((s) => s.profile?.tags ?? {});
   const [items, setItems] = useState<Reel[]>([]);
   const [loading, setLoading] = useState(false);
   const [err, setErr] = useState("");
   const [active, setActive] = useState(0);
   const [narrate, setNarrate] = useState(false);
+  const [sending, setSending] = useState<Reel | null>(null);
+  const [toast, setToast] = useState("");
   const loadingRef = useRef(false);
   const feed = useRef<HTMLDivElement>(null);
-  const seen = useRef(new Set<string>());
+  const seenReels = useRef(new Set<string>());
+  const order = useRef<number[]>([]);
+  const pos = useRef(0);
+  const index = useRef<Index>({});
+  const tagsKey = JSON.stringify(tags);
 
-  // Everyone gets their own shuffled walk through all 273 Vachanamruts.
-  useEffect(() => {
-    const ids = all.map((v) => v.id);
-    if (getState().reelOrder.length !== ids.length) setState({ reelOrder: shuffled(ids.length).map((i) => ids[i - 1]), reelPos: 0 });
-  }, [all]);
+  // Build this person's ranked walk through the Vachanamrut (best matches first, some discovery).
+  const buildOrder = useCallback(async () => {
+    try { index.current = await loadIndex(); } catch { index.current = {}; }
+    const seen = new Set<number>(JSON.parse(localStorage.getItem(SEEN) || "[]"));
+    order.current = rankFor(JSON.parse(tagsKey), index.current, all.map((v) => v.id), seen);
+    pos.current = 0;
+  }, [all, tagsKey]);
 
   const loadMore = useCallback(async () => {
     if (loadingRef.current) return;
     loadingRef.current = true; setLoading(true); setErr("");
-    const { reelOrder, reelPos } = getState();
-    const ids = [...Array(BATCH)].map((_, i) => reelOrder[(reelPos + i) % reelOrder.length]);
     try {
+      if (!order.current.length || pos.current >= order.current.length) await buildOrder();
+      const ids = order.current.slice(pos.current, pos.current + BATCH);
       const cached: Reel[] = [], missing: number[] = [];
       for (const id of ids) {
         const c = localStorage.getItem(`${CACHE}${id}:${lang}`);
@@ -48,22 +57,24 @@ export default function Reels({ all, nav }: { all: Vachanamrut[]; nav: Nav }) {
         fresh = (await fetchReels(missing, lang)).reels;
         for (const id of missing) {
           const mine = fresh.filter((r) => r.id === id);
-          if (mine.length) localStorage.setItem(`${CACHE}${id}:${lang}`, JSON.stringify(mine));
+          if (mine.length) try { localStorage.setItem(`${CACHE}${id}:${lang}`, JSON.stringify(mine)); } catch { /* storage full */ }
         }
       }
-      const batch = [...cached, ...fresh].sort(() => Math.random() - 0.5);
+      const t = JSON.parse(tagsKey);
+      // keep the ranked order; tag each reel with why it's for you
+      const batch = ids.flatMap((id) => [...cached, ...fresh].filter((r) => r.id === id))
+        .map((r) => ({ ...r, forYou: index.current[r.id] ? topMatch(t, index.current[r.id].themes) : null }));
       if (!batch.length) throw new Error("No reels came back. Tap to try again.");
+      pos.current += BATCH;
       setItems((prev) => [...prev, ...batch.filter((r) => !prev.some((p) => p.key === r.key))]);
-      setState({ reelPos: (reelPos + BATCH) % reelOrder.length });
     } catch (e) { setErr((e as Error).message); }
     finally { loadingRef.current = false; setLoading(false); }
-  }, [lang]);
+  }, [lang, buildOrder, tagsKey]);
 
-  useEffect(() => { setItems([]); setActive(0); }, [lang]);
-  useEffect(() => { if (!items.length && getState().reelOrder.length) loadMore(); }, [items.length, loadMore]);
+  useEffect(() => { setItems([]); setActive(0); order.current = []; }, [lang, tagsKey]);
+  useEffect(() => { if (!items.length) loadMore(); }, [items.length, loadMore]);
   useEffect(() => () => { stopSpeaking(); }, []);
 
-  // Track which reel is on screen; prefetch near the end; XP for watching (max 20/day).
   useEffect(() => {
     const el = feed.current;
     if (!el) return;
@@ -71,17 +82,20 @@ export default function Reels({ all, nav }: { all: Vachanamrut[]; nav: Nav }) {
       for (const e of entries) {
         if (!e.isIntersecting) continue;
         const i = Number((e.target as HTMLElement).dataset.i);
+        if (Number.isNaN(i)) continue;
         setActive(i);
         const r = items[i];
-        if (r && !seen.current.has(r.key)) {
-          seen.current.add(r.key);
+        if (r && !seenReels.current.has(r.key)) {
+          seenReels.current.add(r.key);
+          const seen = new Set<number>(JSON.parse(localStorage.getItem(SEEN) || "[]")); seen.add(r.id);
+          localStorage.setItem(SEEN, JSON.stringify([...seen]));
           const d = getState().reelXpDay[today()] ?? 0;
-          if (d < 20) { award(2); setState((s) => ({ reelXpDay: { [today()]: (s.reelXpDay[today()] ?? 0) + 2 } })); }
+          if (d < 20) { award(2, "reel"); setState((s) => ({ reelXpDay: { [today()]: (s.reelXpDay[today()] ?? 0) + 2 } })); }
         }
         if (i >= items.length - 3) loadMore();
       }
     }, { root: el, threshold: 0.6 });
-    el.querySelectorAll(".reel").forEach((n) => io.observe(n));
+    el.querySelectorAll(".reel[data-i]").forEach((n) => io.observe(n));
     return () => io.disconnect();
   }, [items, loadMore]);
 
@@ -91,47 +105,41 @@ export default function Reels({ all, nav }: { all: Vachanamrut[]; nav: Nav }) {
     if (narrate && r) speak(`${r.hook}. ${r.translation}. ${r.explain}. ${r.action}`, lang);
   }, [active, narrate]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const like = (r: Reel) => setState((s) => ({ likedReels: s.likedReels.includes(r.key) ? s.likedReels.filter((k) => k !== r.key) : [...s.likedReels, r.key] }));
+  const flash = (t: string) => { setToast(t); setTimeout(() => setToast(""), 1800); };
   const share = async (r: Reel) => {
-    const text = `${r.hook}\n\n“${r.gujarati}”\n${r.translation}\n\n— Vachanamrut, ${r.name}`;
-    try { if (navigator.share) await navigator.share({ text, url: location.href }); else { await navigator.clipboard.writeText(text); alert("Copied!"); } } catch { /* cancelled */ }
+    const res = await shareReel(r);
+    if (res === "copied") flash("Link copied ✓");
+    if (res !== "cancelled") award(5, "share");
   };
 
   return (
     <div className="reels" ref={feed}>
       <div className="reels-top">
-        <b>Reels</b>
-        <button className={`pill ${narrate ? "on" : ""}`} onClick={() => setNarrate(!narrate)}>{narrate ? "🔊 Voice on" : "🔈 Voice off"}</button>
+        <b>For You</b>
+        <div className="row-actions">
+          <button className="pill" onClick={() => nav.go("saved")}>🔖 Saved</button>
+          <button className={`pill ${narrate ? "on" : ""}`} onClick={() => setNarrate(!narrate)} aria-label="Voice">{narrate ? "🔊" : "🔈"}</button>
+        </div>
       </div>
 
       {items.map((r, i) => (
-        <section key={r.key} data-i={i} className={`reel t-${r.theme} ${i === active ? "active" : ""}`} onDoubleClick={() => !liked.includes(r.key) && like(r)}>
-          <div className="orb a" /><div className="orb b" />
-          <div className="reel-body">
-            <div className="reel-emoji">{r.emoji}</div>
-            <h2 className="reel-hook">{r.hook}</h2>
-            <blockquote className="reel-vachan"><p className="gu">“{r.gujarati}”</p><p>{r.translation}</p></blockquote>
-            <p className="reel-explain">{r.explain}</p>
-            <div className="reel-action">🎯 {r.action}</div>
-          </div>
-          <div className="reel-rail">
-            <button onClick={() => like(r)}><span className={liked.includes(r.key) ? "liked" : ""}>{liked.includes(r.key) ? "❤️" : "🤍"}</span><small>Like</small></button>
-            <button onClick={() => nav.askAbout(`Explain this from ${r.name} and how I can live it: "${r.gujarati}"`)}><span>🪔</span><small>Ask</small></button>
-            <button onClick={() => nav.open(r.id)}><span>📖</span><small>Read</small></button>
-            <button onClick={() => share(r)}><span>↗️</span><small>Share</small></button>
-          </div>
-          <div className="reel-foot"><b>{r.name}</b> · <span className="gu">{r.title}</span></div>
-        </section>
+        <ReelCard key={r.key} r={r} index={i} active={i === active} saved={savedKeys.includes(r.key)}
+          onSave={() => { if (!savedKeys.includes(r.key)) flash("Saved 🔖"); toggleSave(r); }}
+          onSend={() => setSending(r)} onShare={() => share(r)}
+          onAsk={() => nav.askAbout(`Explain this from ${r.name} and how I can live it: "${r.gujarati}"`)}
+          onRead={() => nav.open(r.id)} />
       ))}
 
       {(loading || err || !items.length) && (
         <section className="reel t-night loading-reel">
           <div className="reel-body center">
             {err ? <><p>Couldn't load reels</p><p className="muted small">{err}</p><button className="btn primary" onClick={loadMore}>Try again</button></>
-              : <><div className="logo big">🪔</div><p className="muted">Making fresh reels from the Vachanamrut…</p></>}
+              : <><div className="logo big">🪔</div><p className="muted">Finding the vachans meant for you…</p></>}
           </div>
         </section>
       )}
+      {sending && <SendSheet reel={sending} onClose={() => setSending(null)} />}
+      {toast && <div className="toast">{toast}</div>}
     </div>
   );
 }

@@ -1,0 +1,72 @@
+import { useState } from "react";
+import { sb, errText } from "../lib/supabase";
+
+const COUNTRIES = [{ code: "+1", flag: "🇺🇸", label: "US / Canada" }, { code: "+91", flag: "🇮🇳", label: "India" }, { code: "+44", flag: "🇬🇧", label: "UK" }];
+
+export default function Login() {
+  const [cc, setCc] = useState("+1");
+  const [num, setNum] = useState("");
+  const [code, setCode] = useState("");
+  const [step, setStep] = useState<"phone" | "code">("phone");
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
+  const [agree, setAgree] = useState(false);
+  const phone = `${cc}${num.replace(/\D/g, "")}`;
+
+  const send = async () => {
+    setErr("");
+    if (num.replace(/\D/g, "").length < 7) { setErr("Enter your phone number"); return; }
+    if (!agree) { setErr("Please confirm you're 13 or older and accept the terms"); return; }
+    setBusy(true);
+    const { error } = await sb.auth.signInWithOtp({ phone });
+    setBusy(false);
+    if (error) setErr(error.message.includes("provider") ? "Phone login isn't switched on yet — the SMS service still needs to be connected." : errText(error));
+    else setStep("code");
+  };
+
+  const verify = async () => {
+    setErr(""); setBusy(true);
+    const { error } = await sb.auth.verifyOtp({ phone, token: code.trim(), type: "sms" });
+    setBusy(false);
+    if (error) setErr(error.message.toLowerCase().includes("expired") || error.message.toLowerCase().includes("invalid") ? "That code didn't work. Check it or send a new one." : errText(error));
+  };
+
+  return (
+    <div className="onb">
+      <div className="onb-glow" />
+      <div className="onb-card">
+        <img src="apple-touch-icon.png" alt="" className="app-icon" />
+        <h1>Amrut</h1>
+        <p className="muted">The Vachanamrut, made for your life.</p>
+
+        {step === "phone" ? (
+          <>
+            <h2>Your phone number</h2>
+            <div className="phone-row">
+              <select className="input cc" value={cc} onChange={(e) => setCc(e.target.value)} aria-label="Country code">
+                {COUNTRIES.map((c) => <option key={c.code} value={c.code}>{c.flag} {c.code}</option>)}
+              </select>
+              <input className="input" type="tel" inputMode="tel" autoComplete="tel-national" placeholder="(312) 555-0123" value={num} onChange={(e) => setNum(e.target.value)} onKeyDown={(e) => e.key === "Enter" && send()} />
+            </div>
+            <label className="toggle small">
+              <input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} />
+              <span>I'm 13 or older and agree to the <a href="privacy.html" target="_blank" rel="noreferrer">Privacy Policy & Terms</a>.</span>
+            </label>
+            <button className="btn primary" onClick={send} disabled={busy}>{busy ? "Sending…" : "Send code"}</button>
+            <p className="muted tiny">We'll text you a 6-digit code. Message & data rates may apply.</p>
+          </>
+        ) : (
+          <>
+            <h2>Enter the code</h2>
+            <p className="muted small left">Sent to {phone}. <button className="link" onClick={() => { setStep("phone"); setCode(""); }}>Change</button></p>
+            <input className="input otp" type="text" inputMode="numeric" autoComplete="one-time-code" maxLength={6} placeholder="••••••" value={code}
+              onChange={(e) => { const v = e.target.value.replace(/\D/g, ""); setCode(v); }} onKeyDown={(e) => e.key === "Enter" && verify()} autoFocus />
+            <button className="btn primary" onClick={verify} disabled={busy || code.length < 6}>{busy ? "Checking…" : "Continue"}</button>
+            <button className="link" onClick={send} disabled={busy}>Resend code</button>
+          </>
+        )}
+        {err && <p className="err">{err}</p>}
+      </div>
+    </div>
+  );
+}

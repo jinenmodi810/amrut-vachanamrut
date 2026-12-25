@@ -3,16 +3,29 @@ import type { Nav } from "../App";
 import type { Vachanamrut } from "../lib/data";
 import { scheduleReminder } from "../lib/device";
 import { level, resetAll, setState, streak, useStore, type Lang } from "../lib/store";
+import { sb } from "../lib/supabase";
+import { THEME_LABEL } from "../lib/themes";
+import Feedback, { APP_VERSION } from "../components/Feedback";
 
 const LANGS: { id: Lang; label: string }[] = [
   { id: "en", label: "English" }, { id: "hinglish", label: "Hinglish" }, { id: "hi", label: "हिन्दी" }, { id: "gu", label: "ગુજરાતી" },
 ];
 
-export default function Me({ all }: { all: Vachanamrut[]; nav: Nav }) {
+export default function Me({ all, nav, onBack }: { all: Vachanamrut[]; nav: Nav; onBack: () => void }) {
   const s = useStore((x) => x);
   const [msg, setMsg] = useState("");
-  const st = streak(s.activeDays);
-  const lv = level(s.xp);
+  const [fb, setFb] = useState(false);
+  const p = s.profile;
+  const st = p ? (p.last_active && new Date(`${p.last_active}T00:00`) >= new Date(Date.now() - 2 * 86400000) ? p.streak : 0) : streak(s.activeDays);
+  const lv = level(p?.xp ?? s.xp);
+  const topTags = Object.entries(p?.tags ?? {}).sort((a, b) => b[1] - a[1]).slice(0, 5);
+  const signOut = async () => { await sb.auth.signOut(); resetAll(); };
+  const deleteAccount = async () => {
+    if (!confirm("Delete your Amrut account? Your profile, saves, circles and shares are removed permanently.")) return;
+    const { error } = await sb.rpc("delete_my_account");
+    if (error) { setMsg(error.message); return; }
+    await sb.auth.signOut(); localStorage.clear(); resetAll(); location.reload();
+  };
   const readN = Object.keys(s.read).length;
   const secDone = (sec: string) => all.filter((v) => v.section === sec).every((v) => s.read[v.id]);
 
@@ -38,13 +51,22 @@ export default function Me({ all }: { all: Vachanamrut[]; nav: Nav }) {
 
   return (
     <div className="pad">
-      <h1 className="h1">{s.name || "Me"}</h1>
+      <header className="top"><button className="icon" onClick={onBack}>‹</button><div className="grow"><h1 className="h1">{p?.name || s.name || "Me"}</h1>{p?.username && <p className="muted small">@{p.username}{p.mandir ? ` · ${p.mandir}` : ""}</p>}</div></header>
+      <section className="card">
+        <div className="between"><p className="eyebrow">Your feed is tuned for</p><button className="link" onClick={() => nav.go("profile")}>Edit profile</button></div>
+        <div className="chips">{topTags.length ? topTags.map(([k]) => <span key={k} className="chip static">{THEME_LABEL[k] ?? k}</span>) : <span className="muted small">Fill in your profile to personalise your feed.</span>}</div>
+      </section>
+      <div className="quick">
+        <button className="card" onClick={() => nav.go("saved")}>🔖<b>Saved</b></button>
+        <button className="card" onClick={() => nav.go("inbox")}>📨<b>Inbox</b></button>
+        <button className="card" onClick={() => nav.go("life")}>📝<b>Journal</b></button>
+      </div>
       <section className="card level">
         <div className="between"><b>Level {lv.lvl} · {lv.title}</b><span className="muted small">{lv.toNext} XP to next</span></div>
         <div className="bar big"><i style={{ width: `${lv.pct * 100}%` }} /></div>
         <div className="stats">
           <div className="stat"><b>🔥 {st}</b><span>streak</span></div>
-          <div className="stat"><b>{longest(s.activeDays)}</b><span>best</span></div>
+          <div className="stat"><b>{p?.xp ?? s.xp}</b><span>XP</span></div>
           <div className="stat"><b>{Math.round((readN / all.length) * 100)}%</b><span>of 273</span></div>
         </div>
         <div className="days">{last14.map((d) => <i key={d} className={s.activeDays.includes(d) ? "on" : ""} title={d} />)}</div>
@@ -67,12 +89,16 @@ export default function Me({ all }: { all: Vachanamrut[]; nav: Nav }) {
 
         <label className="toggle"><input type="checkbox" checked={s.speakReplies} onChange={(e) => setState({ speakReplies: e.target.checked })} /> Read answers aloud</label>
 
+        <button className="btn wide" onClick={() => setFb(true)}>🐞 Report a bug or idea</button>
         <div className="between">
           <button className="btn ghost" onClick={() => { const blob = new Blob([JSON.stringify({ ...s, translations: undefined }, null, 2)], { type: "application/json" }); const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "amrut-backup.json"; a.click(); }}>Export my data</button>
-          <button className="btn ghost danger" onClick={() => { if (confirm("Delete all your notes, chats and progress from this phone?")) resetAll(); }}>Delete everything</button>
+          <button className="btn ghost" onClick={signOut}>Sign out</button>
         </div>
+        <button className="btn ghost danger wide" onClick={deleteAccount}>Delete my account</button>
+        <a className="link" href="privacy.html" target="_blank" rel="noreferrer">Privacy Policy & Terms</a>
       </section>
-      <p className="muted tiny center">Vachanamrut text: original Gujarati (1819–1829). English and Hindi are AI translations. Answers are AI explanations — for important decisions, also speak with your sants and elders.</p>
+      <p className="muted tiny center">Amrut {APP_VERSION} · Independent app, not affiliated with any sanstha. Vachanamrut text: original Gujarati (1819–1829). English and Hindi are AI translations; answers and reels are AI explanations — for important decisions, also speak with your sants and elders.</p>
+      {fb && <Feedback screen="me" onClose={() => setFb(false)} />}
     </div>
   );
 }

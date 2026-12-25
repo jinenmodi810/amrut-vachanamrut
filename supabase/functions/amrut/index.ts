@@ -1,4 +1,4 @@
-// Amrut backend: one Edge Function with four actions — ask, translate, daily, reels.
+// Amrut backend: ask, translate, daily, reels, replay, profile_tags, index_batch (admin).
 // The Claude API key lives only here (secret ANTHROPIC_API_KEY), never in the app.
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
@@ -9,6 +9,16 @@ const byId = new Map(VACH.map((v) => [v.id, v]));
 const INDEX = VACH.map((v) => `${v.id}|${v.section} ${v.number}|${v.title}`).join("\n");
 
 const MODEL = Deno.env.get("CLAUDE_MODEL") ?? "claude-sonnet-5-5";
+const FAST_MODEL = Deno.env.get("CLAUDE_FAST_MODEL") ?? "claude-haiku-5-5";
+
+// Life-theme taxonomy used to match people to Vachanamruts.
+const THEME_KEYS = [
+  "career_work", "future_uncertainty", "visa_immigration", "studies_exams", "money_finances", "family_conflict",
+  "relationships_heartbreak", "marriage", "loneliness", "anxiety_fear", "anger", "jealousy_comparison", "ego_pride",
+  "desires_temptation", "phone_distraction", "laziness_discipline", "purpose_meaning", "grief_loss", "health_body",
+  "faith_doubt", "devotion_bhakti", "seva_service", "good_company_satsang", "detachment", "self_identity_atma",
+  "gratitude_contentment", "forgiveness", "leadership_responsibility", "criticism_insult", "patience_hardship",
+];
 const DAILY_LIMIT = Number(Deno.env.get("DAILY_ASK_LIMIT") ?? "40");
 const LANG: Record<string, string> = {
   en: "simple modern English",
@@ -19,7 +29,7 @@ const LANG: Record<string, string> = {
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-admin-key",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
 const json = (body: unknown, status = 200) =>
@@ -43,7 +53,7 @@ async function claude(system: string, user: string, maxTokens = 1500): Promise<s
 }
 
 /** Structured outputs: Claude's reply is guaranteed to be JSON matching the schema. */
-async function claudeJson<T>(system: string, user: string, schema: Record<string, unknown>, maxTokens = 1500): Promise<T> {
+async function claudeJson<T>(system: string, user: string, schema: Record<string, unknown>, maxTokens = 1500, model = MODEL): Promise<T> {
   const r = await fetch("https://api.anthropic.com/v1/messages", {
     method: "POST",
     headers: {
@@ -52,7 +62,7 @@ async function claudeJson<T>(system: string, user: string, schema: Record<string
       "content-type": "application/json",
     },
     body: JSON.stringify({
-      model: MODEL, max_tokens: maxTokens, system,
+      model, max_tokens: maxTokens, system,
       messages: [{ role: "user", content: user }],
       output_config: { format: { type: "json_schema", schema } },
     }),
@@ -68,11 +78,19 @@ const S = (props: Record<string, unknown>) => ({ type: "object", properties: pro
 const str = { type: "string" };
 
 
-async function rateLimit(req: Request): Promise<boolean> {
-  const who = req.headers.get("x-forwarded-for")?.split(",")[0].trim() ?? "unknown";
+async function userId(req: Request): Promise<string | null> {
+  const token = req.headers.get("authorization")?.replace(/^Bearer\s+/i, "");
+  if (!token) return null;
+  const { data } = await db.auth.getUser(token);
+  return data.user?.id ?? null;
+}
+
+async function rateLimit(req: Request, bucket = "ask", limit = DAILY_LIMIT): Promise<boolean> {
+  const uid = await userId(req);
+  const who = `${bucket}:${uid ?? "ip:" + (req.headers.get("x-forwarded-for")?.split(",")[0].trim() ?? "unknown")}`;
   const day = new Date().toISOString().slice(0, 10);
   const { data } = await db.rpc("bump_usage", { p_who: who, p_day: day });
-  return (data as number) <= DAILY_LIMIT;
+  return (data as number) <= limit;
 }
 
 // ---------- ask ----------
@@ -195,6 +213,78 @@ async function reels(body: { ids: number[]; lang?: string }) {
   return { reels: all };
 }
 
+
+// ---------- one-time theme index (admin only) ----------
+const THEME_SCHEMA = S(Object.fromEntries(THEME_KEYS.map((k) => [k, { type: "integer", enum: [0, 1, 2, 3] }])));
+async function indexOne(id: number) {
+  const v = byId.get(id)!;
+  const out = await claudeJson<{ themes: Record<string, number>; situations: string[]; summary: string }>(
+    `You index the Vachanamrut of Bhagwan Swaminarayan for an app that matches young people's real-life struggles to the right discourse.
+For the discourse given, score how strongly it speaks to each life theme: 0 = not at all, 1 = touches it, 2 = clearly addresses it, 3 = a central teaching on it. Most themes should be 0; give 3 to at most 3 themes.
+situations: 3-5 short modern situations (max 10 words each) where this discourse would help, e.g. "Waiting on H-1B lottery results", "Fight with parents about career".
+summary: 2 sentences in plain English on what Maharaj teaches here.`,
+    `${v.section} ${v.number} — ${v.title}\n\n${v.text}`,
+    S({ themes: THEME_SCHEMA, situations: { type: "array", items: str }, summary: str }),
+    1500, FAST_MODEL,
+  );
+  const themes = Object.fromEntries(Object.entries(out.themes).filter(([, w]) => w > 0));
+  await db.from("vachanamrut_index").upsert({ vid: id, themes, situations: out.situations, summary: out.summary });
+  return id;
+}
+async function indexBatch(req: Request, body: { ids?: number[]; missing?: boolean }) {
+  const { data: cfg } = await db.from("admin_config").select("v").eq("k", "admin_key").single();
+  if (!cfg?.v || req.headers.get("x-admin-key") !== cfg.v) throw new Error("forbidden");
+  let ids = body.ids ?? [];
+  if (body.missing) {
+    const { data } = await db.from("vachanamrut_index").select("vid");
+    const have = new Set((data ?? []).map((r: { vid: number }) => r.vid));
+    ids = VACH.map((v) => v.id).filter((i) => !have.has(i)).slice(0, 12);
+  }
+  const res = await Promise.allSettled(ids.filter((i) => byId.has(i)).map(indexOne));
+  return { done: res.filter((r) => r.status === "fulfilled").length, failed: res.filter((r) => r.status === "rejected").map((r) => String((r as PromiseRejectedResult).reason)).slice(0, 3) };
+}
+
+// ---------- profile → theme weights (so the feed is built for this person) ----------
+async function profileTags(req: Request) {
+  const uid = await userId(req);
+  if (!uid) throw new Error("sign in first");
+  const { data: p } = await db.from("profiles").select("*").eq("id", uid).single();
+  if (!p) throw new Error("no profile");
+  const out = await claudeJson<{ themes: Record<string, number> }>(
+    `Map this young person's profile to life themes so an app can recommend Vachanamrut teachings. Score each theme 0-3 by how much it matters to them right now (3 = what they are struggling with most). Be thoughtful: "IT engineer, H-1B lottery" means visa_immigration 3, future_uncertainty 3, anxiety_fear 2, career_work 2.`,
+    JSON.stringify({ role: p.role, life_stage: p.life_stage, age_range: p.age_range, struggles: p.struggles, goals: p.goals, about: p.about }),
+    S({ themes: THEME_SCHEMA }),
+    800, FAST_MODEL,
+  );
+  const tags = Object.fromEntries(Object.entries(out.themes).filter(([, w]) => w > 0));
+  await db.from("profiles").update({ tags, updated_at: new Date().toISOString() }).eq("id", uid);
+  return { tags };
+}
+
+// ---------- Sabha Replay: the discourse as a group chat (cached) ----------
+async function replay(body: { id: number; lang?: string }) {
+  const v = byId.get(body.id);
+  const lang = body.lang && LANG[body.lang] ? body.lang : "en";
+  if (!v) throw new Error("bad request");
+  const { data } = await db.from("replays").select("data").eq("vid", v.id).eq("lang", lang).maybeSingle();
+  if (data) return data.data;
+  const out = await claudeJson<{ setting: string; messages: { speaker: string; kind: string; text: string }[]; takeaway: string }>(
+    `Turn this Vachanamrut discourse into a "Sabha Replay": the sabha as a group chat, for a Gen Z app. Write in ${LANG[lang]}.
+Rules — faithfulness matters more than style:
+- Follow the discourse in order. Every message must correspond to something actually in the text. Never invent questions, answers or teachings.
+- speaker: the real person who speaks (e.g. "Shriji Maharaj", "Muktanand Swami", "Gopalanand Swami", "Brahmanand Swami", a devotee's name). kind: "maharaj" for Shriji Maharaj, "sant" for sadhus, "devotee" for others, "narrator" for scene-setting.
+- Maharaj's messages are faithful translations of what He says, broken into short chat-sized messages (1-3 sentences each). Keep His meaning exact; you may simplify wording, never add.
+- Start with one narrator message describing the scene briefly (place, what Maharaj wore, who was present). Aim for 12-40 messages depending on length.
+setting: one line, e.g. "Gadhada · Dada Khachar's darbar · Posh Vad 14, 1820".
+takeaway: one sentence, the core teaching.`,
+    `${v.section} ${v.number} — ${v.title} — ${v.date}\n\n${v.text}`,
+    S({ setting: str, messages: { type: "array", items: S({ speaker: str, kind: { type: "string", enum: ["maharaj", "sant", "devotee", "narrator"] }, text: str }) }, takeaway: str }),
+    12000,
+  );
+  await db.from("replays").upsert({ vid: v.id, lang, data: out });
+  return out;
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   try {
@@ -203,6 +293,14 @@ Deno.serve(async (req) => {
       if (!(await rateLimit(req))) return json({ error: "Daily limit reached. Come back tomorrow 🙏" }, 429);
       return json(await ask(body));
     }
+    if (body.action === "index_batch") return json(await indexBatch(req, body));
+    if (body.action === "profile_tags") {
+      if (!(await rateLimit(req, "tags", 20))) return json({ error: "Too many profile updates today" }, 429);
+      return json(await profileTags(req));
+    }
+    // Generation actions are cached for everyone, but cap per-user calls to stop abuse.
+    if (!(await rateLimit(req, "gen", 300))) return json({ error: "You've hit today's limit. Come back tomorrow 🙏" }, 429);
+    if (body.action === "replay") return json(await replay(body));
     if (body.action === "translate") return json(await translate(body));
     if (body.action === "daily") return json(await daily(body));
     if (body.action === "reels") return json(await reels(body));

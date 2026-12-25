@@ -1,8 +1,9 @@
-// All personal data stays on the device. localStorage for speed, mirrored to
-// Capacitor Preferences on iOS (which iOS won't purge under storage pressure).
+// App state. Journal, chats and reading progress stay on the device (localStorage, mirrored to
+// Capacitor Preferences on iOS). Profile, XP, saves, shares and circles live in Supabase.
 import { Capacitor } from "@capacitor/core";
 import { Preferences } from "@capacitor/preferences";
 import { useSyncExternalStore } from "react";
+import { sb, type Profile } from "./supabase";
 
 export type Lang = "en" | "hi" | "gu" | "hinglish";
 export type LifeEntry = { id: string; date: string; text: string; mood?: string };
@@ -16,7 +17,7 @@ export type AskResult = {
 
 export type State = {
   name: string;
-  profile: string; // "about me"
+  about: string; // local "about me" (legacy; server profile is canonical)
   lang: Lang;
   readLang: "gu" | "en" | "hi";
   useLife: boolean;
@@ -36,12 +37,14 @@ export type State = {
   reelPos: number;
   reelXpDay: Record<string, number>;
   onboarded: boolean;
+  profile: Profile | null;
+  savedKeys: string[];
 };
 
 const KEY = "amrut:v1";
 const initial: State = {
   name: "",
-  profile: "",
+  about: "",
   lang: "en",
   readLang: "gu",
   useLife: true,
@@ -61,6 +64,8 @@ const initial: State = {
   reelPos: 0,
   reelXpDay: {},
   onboarded: false,
+  profile: null,
+  savedKeys: [],
 };
 
 let state: State = (() => {
@@ -91,11 +96,16 @@ export function useStore<T>(sel: (s: State) => T): T {
 // ---------- streaks & XP ----------
 export const today = () => new Date().toLocaleDateString("en-CA"); // yyyy-mm-dd local
 
-export function award(xp: number) {
+export function award(xp: number, reason = "") {
   setState((s) => ({
     xp: s.xp + xp,
     activeDays: s.activeDays.includes(today()) ? s.activeDays : [...s.activeDays, today()],
   }));
+  // Server is the source of truth for circle leaderboards.
+  sb.rpc("add_xp", { p_amount: Math.min(50, Math.max(1, xp)), p_reason: reason }).then(({ data }) => {
+    const row = (data as { xp: number; streak: number }[] | null)?.[0];
+    if (row && state.profile) setState({ profile: { ...state.profile, xp: row.xp, streak: row.streak } });
+  });
 }
 
 export function streak(days: string[]): number {

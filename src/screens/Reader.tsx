@@ -4,6 +4,7 @@ import { translate } from "../lib/api";
 import { label, paragraphs, type Vachanamrut } from "../lib/data";
 import { speak, stopSpeaking } from "../lib/device";
 import { award, setState, today, useStore } from "../lib/store";
+import SabhaReplay from "../components/SabhaReplay";
 
 const LANGS = [{ id: "gu", l: "ગુ" }, { id: "en", l: "EN" }, { id: "hi", l: "हि" }] as const;
 
@@ -14,26 +15,27 @@ export default function Reader({ v, all, nav, onBack }: { v: Vachanamrut; all: V
   const [loading, setLoading] = useState(false);
   const [err, setErr] = useState("");
   const [playing, setPlaying] = useState(false);
+  const [mode, setMode] = useState<"replay" | "text">("replay");
   const text = lang === "gu" ? v.text : s.translations[key];
   const isRead = !!s.read[v.id];
   const saved = s.bookmarks.includes(v.id);
   const idx = all.findIndex((x) => x.id === v.id);
 
   useEffect(() => {
-    if (lang === "gu" || s.translations[key]) return;
+    if (lang === "gu" || s.translations[key] || mode !== "text") return;
     setLoading(true); setErr("");
     translate(v.id, lang)
       .then((r) => setState((x) => ({ translations: { ...x.translations, [key]: r.text } })))
       .catch((e) => setErr(e.message))
       .finally(() => setLoading(false));
-  }, [key]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [key, mode]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => () => { stopSpeaking(); }, []);
 
   const markRead = () => {
     if (isRead) return;
     setState((x) => ({ read: { ...x.read, [v.id]: today() } }));
-    award(20);
+    award(20, "read");
   };
 
   const toggleAudio = async () => {
@@ -56,9 +58,14 @@ export default function Reader({ v, all, nav, onBack }: { v: Vachanamrut; all: V
       <div className="pad">
         <p className="eyebrow">{label(v)} · {v.date}</p>
         <h1 className="h1 gu">{v.title}</h1>
-        {lang !== "gu" && <p className="muted tiny">AI translation of the original Gujarati. Tap ગુ to read the original.</p>}
+        <div className="seg mode">
+          <button className={mode === "replay" ? "on" : ""} onClick={() => setMode("replay")}>💬 Sabha Replay</button>
+          <button className={mode === "text" ? "on" : ""} onClick={() => setMode("text")}>📖 Full text</button>
+        </div>
+        {mode === "replay" && <SabhaReplay id={v.id} lang={s.lang} />}
+        {mode === "text" && lang !== "gu" && <p className="muted tiny">AI translation of the original Gujarati. Tap ગુ to read the original.</p>}
 
-        <div className="font">
+        {mode === "text" && <><div className="font">
           <button onClick={() => setState({ fontSize: Math.max(14, s.fontSize - 2) })}>A−</button>
           <button onClick={() => setState({ fontSize: Math.min(28, s.fontSize + 2) })}>A+</button>
         </div>
@@ -69,7 +76,7 @@ export default function Reader({ v, all, nav, onBack }: { v: Vachanamrut; all: V
           <article className={`text ${lang === "gu" ? "gu" : ""}`} style={{ fontSize: s.fontSize }}>
             {paragraphs(text).map((p, i) => <p key={i}>{p}</p>)}
           </article>
-        )}
+        )}</>}
 
         <div className="reader-actions">
           <button className={`btn ${isRead ? "" : "primary"}`} onClick={markRead} disabled={isRead}>{isRead ? `Read ✓` : "Mark as read  +20 XP"}</button>

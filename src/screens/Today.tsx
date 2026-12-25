@@ -3,6 +3,8 @@ import type { Nav } from "../App";
 import { daily, type Daily } from "../lib/api";
 import { dailyIndex, label, type Vachanamrut } from "../lib/data";
 import { award, level, setState, streak, today, useStore } from "../lib/store";
+import { sb } from "../lib/supabase";
+import { PATHS, score } from "../lib/themes";
 
 export default function Today({ all, nav }: { all: Vachanamrut[]; nav: Nav }) {
   const s = useStore((x) => x);
@@ -11,8 +13,12 @@ export default function Today({ all, nav }: { all: Vachanamrut[]; nav: Nav }) {
   const [err, setErr] = useState("");
   const [picked, setPicked] = useState<number | null>(null);
   const done = s.dailyDone[today()] ?? {};
-  const st = streak(s.activeDays);
-  const lv = level(s.xp);
+  const p = s.profile;
+  const st = p ? (p.last_active && new Date(`${p.last_active}T00:00`) >= new Date(Date.now() - 2 * 86400000) ? p.streak : 0) : streak(s.activeDays);
+  const lv = level(p?.xp ?? s.xp);
+  const [unread, setUnread] = useState(0);
+  useEffect(() => { sb.from("shares").select("id", { count: "exact", head: true }).eq("seen", false).then(({ count }) => setUnread(count ?? 0)); }, []);
+  const bestPath = [...PATHS].sort((a, b) => score(p?.tags ?? {}, b.themes) - score(p?.tags ?? {}, a.themes))[0];
   const readCount = Object.keys(s.read).length;
 
   useEffect(() => {
@@ -25,7 +31,7 @@ export default function Today({ all, nav }: { all: Vachanamrut[]; nav: Nav }) {
   const mark = (k: "challenge" | "quiz", xp: number) => {
     if (done[k]) return;
     setState((x) => ({ dailyDone: { ...x.dailyDone, [today()]: { ...x.dailyDone[today()], [k]: true } } }));
-    award(xp);
+    award(xp, k);
   };
 
   const isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent);
@@ -38,10 +44,13 @@ export default function Today({ all, nav }: { all: Vachanamrut[]; nav: Nav }) {
     <div className="pad">
       <header className="top">
         <div>
-          <p className="muted small">{greet}{s.name ? `, ${s.name}` : ""} 🙏</p>
+          <p className="muted small">{greet}{(p?.name || s.name) ? `, ${p?.name || s.name}` : ""} 🙏</p>
           <h1 className="h1">Jay Swaminarayan</h1>
         </div>
-        <button className="streak" title="Your progress" onClick={() => nav.tab("me")}>🔥 {st}</button>
+        <div className="row-actions">
+          <button className="icon" aria-label="Inbox" onClick={() => nav.go("inbox")}>📨{unread > 0 && <i className="dotbadge">{unread}</i>}</button>
+          <button className="streak" title="Your progress" onClick={() => nav.go("me")}>🔥 {st}</button>
+        </div>
       </header>
 
       {isIOS && !standalone && !hideInstall && (
@@ -54,8 +63,18 @@ export default function Today({ all, nav }: { all: Vachanamrut[]; nav: Nav }) {
 
       <div className="stats">
         <div className="stat"><b>{lv.lvl}</b><span>{lv.title}</span><div className="bar"><i style={{ width: `${lv.pct * 100}%` }} /></div></div>
-        <div className="stat"><b>{s.xp}</b><span>XP</span></div>
+        <div className="stat"><b>{p?.xp ?? s.xp}</b><span>XP</span></div>
         <div className="stat"><b>{readCount}/273</b><span>read</span></div>
+      </div>
+
+      <button className={`card path-card t-${bestPath.color}`} onClick={() => nav.go(`path:${bestPath.id}`)}>
+        <span className="big">{bestPath.emoji}</span>
+        <div className="grow"><span className="badge-pill">Your path</span><b>{bestPath.title}</b><p className="small">{bestPath.blurb}</p></div><span className="chev">›</span>
+      </button>
+      <div className="quick">
+        <button className="card" onClick={() => nav.go("paths")}>🧭<b>All paths</b></button>
+        <button className="card" onClick={() => nav.go("library")}>📖<b>Read all 273</b></button>
+        <button className="card" onClick={() => nav.go("life")}>📝<b>Journal</b></button>
       </div>
 
       <section className="hero card">

@@ -30,7 +30,7 @@ export default function Ask({ nav, draft, clearDraft }: { nav: Nav; draft: strin
     const history = s.chat;
     setState((x) => ({ chat: [...x.chat, { role: "user", text: q }] }));
     try {
-      const r = await ask({ question: q, lang: s.lang, history, profile: s.profile, life: s.useLife ? s.life : [] });
+      const r = await ask({ question: q, lang: s.lang, history, profile: s.profile ? [s.profile.role, s.profile.age_range && `age ${s.profile.age_range}`, s.profile.struggles.length && `going through: ${s.profile.struggles.join(", ")}`, s.profile.goals.length && `wants: ${s.profile.goals.join(", ")}`, s.profile.about].filter(Boolean).join(". ") : s.about, life: s.useLife ? s.life : [] });
       setState((x) => ({ chat: [...x.chat, { role: "assistant", text: r.answer, data: r }] }));
       award(5);
       if (s.speakReplies) speak(r.answer, s.lang);
