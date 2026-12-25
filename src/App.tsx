@@ -46,6 +46,12 @@ export default function App() {
   const [shared, setShared] = useState<Reel | null>(null);
   const [sending, setSending] = useState<Reel | null>(null);
   const savedKeys = useStore((s) => s.savedKeys);
+  const [celebrate, setCelebrate] = useState(false);
+  useEffect(() => {
+    const on = () => { setCelebrate(true); import("./lib/fx").then((m) => m.confetti(140)); setTimeout(() => setCelebrate(false), 2600); };
+    window.addEventListener("amrut:streak", on);
+    return () => window.removeEventListener("amrut:streak", on);
+  }, []);
 
   useEffect(() => { hydrate(); loadAll().then(setAll); }, []);
 
@@ -128,6 +134,13 @@ export default function App() {
         </div>
       )}
       {sending && <SendSheet reel={sending} onClose={() => setSending(null)} />}
+      {celebrate && (
+        <div className="celebrate" onClick={() => setCelebrate(false)}>
+          <div className="cel-flame">🔥</div>
+          <b>{Math.max(1, (profile?.streak ?? 0) + (profile?.last_active === new Date().toLocaleDateString("en-CA") ? 0 : 1))}-day streak!</b>
+          <p>You showed up today. Maharaj is pleased with consistency 🙏</p>
+        </div>
+      )}
     </div>
   );
 }

@@ -97,6 +97,8 @@ export function useStore<T>(sel: (s: State) => T): T {
 export const today = () => new Date().toLocaleDateString("en-CA"); // yyyy-mm-dd local
 
 export function award(xp: number, reason = "") {
+  const firstToday = !state.activeDays.includes(today());
+  if (firstToday) setTimeout(() => window.dispatchEvent(new CustomEvent("amrut:streak")), 400);
   setState((s) => ({
     xp: s.xp + xp,
     activeDays: s.activeDays.includes(today()) ? s.activeDays : [...s.activeDays, today()],

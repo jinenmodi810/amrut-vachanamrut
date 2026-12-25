@@ -1,4 +1,12 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+
+const HOOKS = [
+  "Waiting on your H-1B? Maharaj has something to say.",
+  "Comparing yourself on Instagram? There's a vachan for that.",
+  "Exams tomorrow, mind racing? Read this first.",
+  "Angry at home again? 200-year-old advice that still works.",
+  "Feel far from satsang? Start with 2 minutes a day.",
+];
 import { sb, errText } from "../lib/supabase";
 
 const COUNTRIES = [{ code: "+1", flag: "🇺🇸", label: "US / Canada" }, { code: "+91", flag: "🇮🇳", label: "India" }, { code: "+44", flag: "🇬🇧", label: "UK" }];
@@ -12,6 +20,8 @@ export default function Login() {
   const [err, setErr] = useState("");
   const [agree, setAgree] = useState(false);
   const phone = `${cc}${num.replace(/\D/g, "")}`;
+  const [h, setH] = useState(0);
+  useEffect(() => { const t = setInterval(() => setH((x) => (x + 1) % HOOKS.length), 3200); return () => clearInterval(t); }, []);
 
   const send = async () => {
     setErr("");
@@ -48,6 +58,8 @@ export default function Login() {
         <img src="apple-touch-icon.png" alt="" className="app-icon" />
         <h1>Amrut</h1>
         <p className="muted">The Vachanamrut, made for your life.</p>
+        <div className="hook-rotator"><p key={h}>{HOOKS[h]}</p></div>
+        <div className="feat-row"><span>🎬 Reels for you</span><span>💬 Sabha as a chat</span><span>🫶 Mandir circles</span></div>
 
         {step === "phone" ? (
           <>

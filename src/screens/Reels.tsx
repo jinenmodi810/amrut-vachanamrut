@@ -6,6 +6,7 @@ import { loadIndex, reels as fetchReels, type Reel } from "../lib/api";
 import type { Vachanamrut } from "../lib/data";
 import { speak, stopSpeaking } from "../lib/device";
 import { toggleSave } from "../lib/saves";
+import { ambientOn, toggleAmbient } from "../lib/fx";
 import { shareReel } from "../lib/share";
 import { award, getState, setState, today, useStore } from "../lib/store";
 import { rankFor, topMatch, type Index } from "../lib/themes";
@@ -25,6 +26,7 @@ export default function Reels({ all, nav }: { all: Vachanamrut[]; nav: Nav }) {
   const [narrate, setNarrate] = useState(false);
   const [sending, setSending] = useState<Reel | null>(null);
   const [toast, setToast] = useState("");
+  const [amb, setAmb] = useState(ambientOn());
   const loadingRef = useRef(false);
   const feed = useRef<HTMLDivElement>(null);
   const seenReels = useRef(new Set<string>());
@@ -73,7 +75,7 @@ export default function Reels({ all, nav }: { all: Vachanamrut[]; nav: Nav }) {
 
   useEffect(() => { setItems([]); setActive(0); order.current = []; }, [lang, tagsKey]);
   useEffect(() => { if (!items.length) loadMore(); }, [items.length, loadMore]);
-  useEffect(() => () => { stopSpeaking(); }, []);
+  useEffect(() => () => { stopSpeaking(); if (ambientOn()) toggleAmbient(); }, []);
 
   useEffect(() => {
     const el = feed.current;
@@ -118,6 +120,7 @@ export default function Reels({ all, nav }: { all: Vachanamrut[]; nav: Nav }) {
         <b>For You</b>
         <div className="row-actions">
           <button className="pill" onClick={() => nav.go("saved")}>🔖 Saved</button>
+          <button className={`pill ${amb ? "on" : ""}`} onClick={() => setAmb(toggleAmbient())} aria-label="Ambient tanpura">🎵</button>
           <button className={`pill ${narrate ? "on" : ""}`} onClick={() => setNarrate(!narrate)} aria-label="Voice">{narrate ? "🔊" : "🔈"}</button>
         </div>
       </div>
