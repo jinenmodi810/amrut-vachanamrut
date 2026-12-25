@@ -42,7 +42,7 @@ async function claude(system: string, user: string, maxTokens = 1500): Promise<s
   return data.content.map((c: { text?: string }) => c.text ?? "").join("");
 }
 
-/** Forces valid JSON by making Claude "call a tool" whose input matches the schema. */
+/** Structured outputs: Claude's reply is guaranteed to be JSON matching the schema. */
 async function claudeJson<T>(system: string, user: string, schema: Record<string, unknown>, maxTokens = 1500): Promise<T> {
   const r = await fetch("https://api.anthropic.com/v1/messages", {
     method: "POST",
@@ -54,17 +54,17 @@ async function claudeJson<T>(system: string, user: string, schema: Record<string
     body: JSON.stringify({
       model: MODEL, max_tokens: maxTokens, system,
       messages: [{ role: "user", content: user }],
-      tools: [{ name: "respond", description: "Return the result.", input_schema: schema }],
-      tool_choice: { type: "tool", name: "respond" },
+      output_config: { format: { type: "json_schema", schema } },
     }),
   });
   if (!r.ok) throw new Error(`Claude API ${r.status}: ${await r.text()}`);
   const data = await r.json();
-  const block = data.content.find((c: { type: string }) => c.type === "tool_use");
-  if (!block) throw new Error("No structured output from Claude");
-  return block.input as T;
+  if (data.stop_reason === "max_tokens") throw new Error("Answer was cut off — try again");
+  const texts = data.content.filter((c: { type: string }) => c.type === "text");
+  if (!texts.length) throw new Error("No answer from Claude");
+  return JSON.parse(texts[texts.length - 1].text) as T;
 }
-const S = (props: Record<string, unknown>) => ({ type: "object", properties: props, required: Object.keys(props) });
+const S = (props: Record<string, unknown>) => ({ type: "object", properties: props, required: Object.keys(props), additionalProperties: false });
 const str = { type: "string" };
 
 
@@ -91,7 +91,7 @@ async function ask(body: { question: string; lang?: string; life?: LifeEntry[]; 
       "You are an expert in the Vachanamrut of Bhagwan Swaminarayan. Given an index (id|name|Gujarati title) and a person's question, choose the 3 Vachanamruts whose teaching best addresses it. Use your knowledge of each discourse's content, not only the titles.",
       `INDEX:\n${INDEX}\n\nRecent conversation:\n${history || "(none)"}\n\nQUESTION: ${body.question}`,
       S({ ids: { type: "array", items: { type: "integer" } } }),
-      200,
+      1000,
     );
     ids = (pick.ids ?? []).filter((i) => byId.has(i)).slice(0, 3);
   } catch (e) { console.error(e); }
@@ -121,7 +121,7 @@ Rules:
       steps: { type: "array", items: str },
       refs: { type: "array", items: S({ id: { type: "integer" }, why: str }) },
     }),
-    2000,
+    4000,
   );
   const named = (id: number) => { const v = byId.get(id); return v ? `${v.section} ${v.number}` : `#${id}`; };
   return {
@@ -159,7 +159,7 @@ headline: max 8 words, catchy. line_gujarati: one short line copied EXACTLY from
     `${v.section} ${v.number} — ${v.title}\n\n${v.text}`,
     S({ headline: str, line_gujarati: str, line_translation: str, prasang: str, meaning: str, challenge: str,
         quiz: S({ q: str, options: { type: "array", items: str }, answer: { type: "integer" } }) }),
-    1500,
+    3000,
   );
   await db.from("daily_insights").upsert({ vid: v.id, lang, data: out });
   return out;
@@ -177,7 +177,7 @@ async function reelsFor(id: number, lang: string) {
 hook: scroll-stopping first line, max 10 words. gujarati: one short line copied EXACTLY from the text. translation: its translation. explain: 2 short sentences connecting it to everyday life. action: one tiny thing to try today, max 14 words. emoji: one emoji. theme: one of ${THEMES.join(", ")}.`,
     `${v.section} ${v.number} — ${v.title}\n\n${v.text}`,
     S({ reels: { type: "array", items: S({ hook: str, gujarati: str, translation: str, explain: str, action: str, emoji: str, theme: { type: "string", enum: THEMES } }) } }),
-    2000,
+    4000,
   );
   const reels = (out.reels ?? []).slice(0, 3).map((r, i) => ({ ...r, theme: THEMES.includes(r.theme) ? r.theme : THEMES[(id + i) % THEMES.length] }));
   if (reels.length) await db.from("reels").upsert({ vid: id, lang, data: reels });
