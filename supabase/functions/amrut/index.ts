@@ -42,10 +42,31 @@ async function claude(system: string, user: string, maxTokens = 1500): Promise<s
   return data.content.map((c: { text?: string }) => c.text ?? "").join("");
 }
 
-function parseJson<T>(s: string): T {
-  const m = s.match(/\{[\s\S]*\}/);
-  return JSON.parse(m ? m[0] : s) as T;
+/** Forces valid JSON by making Claude "call a tool" whose input matches the schema. */
+async function claudeJson<T>(system: string, user: string, schema: Record<string, unknown>, maxTokens = 1500): Promise<T> {
+  const r = await fetch("https://api.anthropic.com/v1/messages", {
+    method: "POST",
+    headers: {
+      "x-api-key": Deno.env.get("ANTHROPIC_API_KEY")!,
+      "anthropic-version": "2023-06-01",
+      "content-type": "application/json",
+    },
+    body: JSON.stringify({
+      model: MODEL, max_tokens: maxTokens, system,
+      messages: [{ role: "user", content: user }],
+      tools: [{ name: "respond", description: "Return the result.", input_schema: schema }],
+      tool_choice: { type: "tool", name: "respond" },
+    }),
+  });
+  if (!r.ok) throw new Error(`Claude API ${r.status}: ${await r.text()}`);
+  const data = await r.json();
+  const block = data.content.find((c: { type: string }) => c.type === "tool_use");
+  if (!block) throw new Error("No structured output from Claude");
+  return block.input as T;
 }
+const S = (props: Record<string, unknown>) => ({ type: "object", properties: props, required: Object.keys(props) });
+const str = { type: "string" };
+
 
 async function rateLimit(req: Request): Promise<boolean> {
   const who = req.headers.get("x-forwarded-for")?.split(",")[0].trim() ?? "unknown";
@@ -64,13 +85,16 @@ async function ask(body: { question: string; lang?: string; life?: LifeEntry[]; 
   const history = (body.history ?? []).slice(-6).map((t) => `${t.role === "user" ? "User" : "Amrut"}: ${t.text}`).join("\n");
 
   // Step 1: choose the most relevant Vachanamruts from the index.
-  const pick = await claude(
-    "You are an expert in the Vachanamrut of Bhagwan Swaminarayan. Given an index (id|name|Gujarati title) and a person's question, choose the 3 Vachanamruts whose teaching best addresses it. Use your knowledge of each discourse's content, not only the titles. Reply with JSON only: {\"ids\":[n,n,n]}",
-    `INDEX:\n${INDEX}\n\nRecent conversation:\n${history || "(none)"}\n\nQUESTION: ${body.question}`,
-    100,
-  );
   let ids: number[] = [];
-  try { ids = parseJson<{ ids: number[] }>(pick).ids.filter((i) => byId.has(i)).slice(0, 3); } catch { /* fall through */ }
+  try {
+    const pick = await claudeJson<{ ids: number[] }>(
+      "You are an expert in the Vachanamrut of Bhagwan Swaminarayan. Given an index (id|name|Gujarati title) and a person's question, choose the 3 Vachanamruts whose teaching best addresses it. Use your knowledge of each discourse's content, not only the titles.",
+      `INDEX:\n${INDEX}\n\nRecent conversation:\n${history || "(none)"}\n\nQUESTION: ${body.question}`,
+      S({ ids: { type: "array", items: { type: "integer" } } }),
+      200,
+    );
+    ids = (pick.ids ?? []).filter((i) => byId.has(i)).slice(0, 3);
+  } catch (e) { console.error(e); }
   if (!ids.length) ids = [37];
   const sources = ids.map((i) => byId.get(i)!).map((v) => `<vachanamrut id="${v.id}" name="${v.section} ${v.number}" title="${v.title}">\n${v.text}\n</vachanamrut>`).join("\n\n");
 
@@ -86,13 +110,18 @@ Rules:
 - For big life, medical, legal or money decisions, suggest also speaking with a trusted sant, elder or professional.
 - If the person mentions wanting to harm themselves or being in danger, respond with care first, urge them to contact someone now, and give: US 988 Suicide & Crisis Lifeline (call/text 988); India Tele-MANAS 14416. Keep scripture secondary.
 - Write the answer in ${lang}. Be concise: under 220 words for "answer".
-
-Reply with JSON only:
-{"answer":"...","quotes":[{"id":n,"gujarati":"exact line","translation":"..."}],"steps":["..."],"refs":[{"id":n,"why":"one line"}]}`;
+- quotes: 1-2 items, each with the Vachanamrut id, the exact Gujarati line, and its translation. steps: 2-4 items. refs: the Vachanamruts used, with one line on why.`;
 
   const user = `About me: ${body.profile || "(not given)"}\n\nMy recent life notes:\n${life || "(none)"}\n\nConversation so far:\n${history || "(none)"}\n\nSOURCE TEXTS:\n${sources}\n\nMY QUESTION: ${body.question}`;
-  const out = parseJson<{ answer: string; quotes: { id: number; gujarati: string; translation: string }[]; steps: string[]; refs: { id: number; why: string }[] }>(
-    await claude(system, user, 1800),
+  const out = await claudeJson<{ answer: string; quotes: { id: number; gujarati: string; translation: string }[]; steps: string[]; refs: { id: number; why: string }[] }>(
+    system, user,
+    S({
+      answer: str,
+      quotes: { type: "array", items: S({ id: { type: "integer" }, gujarati: str, translation: str }) },
+      steps: { type: "array", items: str },
+      refs: { type: "array", items: S({ id: { type: "integer" }, why: str }) },
+    }),
+    2000,
   );
   const named = (id: number) => { const v = byId.get(id); return v ? `${v.section} ${v.number}` : `#${id}`; };
   return {
@@ -124,12 +153,14 @@ async function daily(body: { id: number; lang?: string }) {
   if (!v) throw new Error("bad request");
   const { data } = await db.from("daily_insights").select("data").eq("vid", v.id).eq("lang", lang).maybeSingle();
   if (data) return data.data;
-  const out = parseJson(await claude(
-    `You create a daily card for a Gen Z Vachanamrut learning app. From the Vachanamrut text given, write in ${LANG[lang]}. Reply with JSON only:
-{"headline":"max 8 words, catchy","line_gujarati":"one short line copied EXACTLY from the text","line_translation":"...","prasang":"2-3 sentences: the setting and what happened in the sabha (who asked what), from the text only","meaning":"2-3 sentences, what Maharaj teaches","challenge":"one small action to do today","quiz":{"q":"...","options":["a","b","c"],"answer":0}}`,
+  const out = await claudeJson(
+    `You create a daily card for a Gen Z Vachanamrut learning app. From the Vachanamrut text given, write in ${LANG[lang]}.
+headline: max 8 words, catchy. line_gujarati: one short line copied EXACTLY from the text. line_translation: its translation. prasang: 2-3 sentences on the setting and what happened in the sabha (who asked what), from the text only. meaning: 2-3 sentences on what Maharaj teaches. challenge: one small action to do today. quiz: a question with 3 options and the index (0-2) of the correct one.`,
     `${v.section} ${v.number} — ${v.title}\n\n${v.text}`,
-    1200,
-  ));
+    S({ headline: str, line_gujarati: str, line_translation: str, prasang: str, meaning: str, challenge: str,
+        quiz: S({ q: str, options: { type: "array", items: str }, answer: { type: "integer" } }) }),
+    1500,
+  );
   await db.from("daily_insights").upsert({ vid: v.id, lang, data: out });
   return out;
 }
@@ -141,12 +172,13 @@ async function reelsFor(id: number, lang: string) {
   if (!v) return [];
   const { data } = await db.from("reels").select("data").eq("vid", id).eq("lang", lang).maybeSingle();
   if (data) return data.data as unknown[];
-  const out = parseJson<{ reels: Record<string, string>[] }>(await claude(
-    `You write short-form vertical "reels" for a Gen Z app that teaches the Vachanamrut of Bhagwan Swaminarayan. From the discourse given, make 3 reels, each about a DIFFERENT teaching in it. Write in ${LANG[lang]}. Punchy, relatable to modern life (college, work, phones, relationships), never preachy, never invent teachings. Reply with JSON only:
-{"reels":[{"hook":"scroll-stopping first line, max 10 words","gujarati":"one short line copied EXACTLY from the text","translation":"...","explain":"2 short sentences connecting it to everyday life","action":"one tiny thing to try today, max 14 words","emoji":"one emoji","theme":"one of ${THEMES.join("|")}"}]}`,
+  const out = await claudeJson<{ reels: Record<string, string>[] }>(
+    `You write short-form vertical "reels" for a Gen Z app that teaches the Vachanamrut of Bhagwan Swaminarayan. From the discourse given, make 3 reels, each about a DIFFERENT teaching in it. Write in ${LANG[lang]}. Punchy, relatable to modern life (college, work, phones, relationships), never preachy, never invent teachings.
+hook: scroll-stopping first line, max 10 words. gujarati: one short line copied EXACTLY from the text. translation: its translation. explain: 2 short sentences connecting it to everyday life. action: one tiny thing to try today, max 14 words. emoji: one emoji. theme: one of ${THEMES.join(", ")}.`,
     `${v.section} ${v.number} — ${v.title}\n\n${v.text}`,
-    1400,
-  ));
+    S({ reels: { type: "array", items: S({ hook: str, gujarati: str, translation: str, explain: str, action: str, emoji: str, theme: { type: "string", enum: THEMES } }) } }),
+    2000,
+  );
   const reels = (out.reels ?? []).slice(0, 3).map((r, i) => ({ ...r, theme: THEMES.includes(r.theme) ? r.theme : THEMES[(id + i) % THEMES.length] }));
   if (reels.length) await db.from("reels").upsert({ vid: id, lang, data: reels });
   return reels;
@@ -158,7 +190,9 @@ async function reels(body: { ids: number[]; lang?: string }) {
     try { return (await reelsFor(id, lang)).map((r, i) => ({ ...(r as object), key: `${id}-${i}`, id, name: `${byId.get(id)!.section} ${byId.get(id)!.number}`, title: byId.get(id)!.title })); }
     catch (e) { console.error(e); return []; }
   }));
-  return { reels: results.flat() };
+  const all = results.flat();
+  if (!all.length) throw new Error("Couldn't make reels right now — try again");
+  return { reels: all };
 }
 
 Deno.serve(async (req) => {

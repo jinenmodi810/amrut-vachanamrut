@@ -52,6 +52,7 @@ export default function Reels({ all, nav }: { all: Vachanamrut[]; nav: Nav }) {
         }
       }
       const batch = [...cached, ...fresh].sort(() => Math.random() - 0.5);
+      if (!batch.length) throw new Error("No reels came back. Tap to try again.");
       setItems((prev) => [...prev, ...batch.filter((r) => !prev.some((p) => p.key === r.key))]);
       setState({ reelPos: (reelPos + BATCH) % reelOrder.length });
     } catch (e) { setErr((e as Error).message); }
