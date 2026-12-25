@@ -20,7 +20,7 @@ export default function Ask({ nav, draft, clearDraft }: { nav: Nav; draft: strin
   const [err, setErr] = useState("");
   const end = useRef<HTMLDivElement>(null);
 
-  useEffect(() => { end.current?.scrollIntoView({ behavior: "smooth" }); }, [s.chat.length, busy]);
+  useEffect(() => { if (s.chat.length || busy) end.current?.scrollIntoView({ behavior: "smooth", block: "end" }); }, [s.chat.length, busy]);
   useEffect(() => { if (draft) clearDraft(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const send = async (q = input) => {

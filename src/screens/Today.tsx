@@ -28,6 +28,9 @@ export default function Today({ all, nav }: { all: Vachanamrut[]; nav: Nav }) {
     award(xp);
   };
 
+  const isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent);
+  const standalone = (navigator as unknown as { standalone?: boolean }).standalone || matchMedia("(display-mode: standalone)").matches;
+  const [hideInstall, setHideInstall] = useState(() => localStorage.getItem("amrut:install-hint") === "no");
   const hour = new Date().getHours();
   const greet = hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
 
@@ -40,6 +43,14 @@ export default function Today({ all, nav }: { all: Vachanamrut[]; nav: Nav }) {
         </div>
         <button className="streak" title="Your progress" onClick={() => nav.tab("me")}>🔥 {st}</button>
       </header>
+
+      {isIOS && !standalone && !hideInstall && (
+        <div className="card install">
+          <img src="apple-touch-icon.png" alt="" />
+          <div><b>Add Amrut to your Home Screen</b><p className="muted small">Tap <b>Share ⬆︎</b> below, then <b>Add to Home Screen</b>. Opens full-screen like a real app.</p></div>
+          <button className="x" onClick={() => { localStorage.setItem("amrut:install-hint", "no"); setHideInstall(true); }}>✕</button>
+        </div>
+      )}
 
       <div className="stats">
         <div className="stat"><b>{lv.lvl}</b><span>{lv.title}</span><div className="bar"><i style={{ width: `${lv.pct * 100}%` }} /></div></div>

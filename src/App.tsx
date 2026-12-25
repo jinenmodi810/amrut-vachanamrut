@@ -30,6 +30,15 @@ export default function App() {
 
   useEffect(() => { hydrate(); loadAll().then(setAll); }, []);
 
+  // iPhone: hide the tab bar while the keyboard is up.
+  useEffect(() => {
+    const isField = (t: EventTarget | null) => t instanceof HTMLElement && (t.tagName === "TEXTAREA" || (t.tagName === "INPUT" && !["checkbox", "time"].includes((t as HTMLInputElement).type)));
+    const on = (e: FocusEvent) => { if (isField(e.target)) document.body.classList.add("kb"); };
+    const off = (e: FocusEvent) => { if (isField(e.target)) document.body.classList.remove("kb"); };
+    document.addEventListener("focusin", on); document.addEventListener("focusout", off);
+    return () => { document.removeEventListener("focusin", on); document.removeEventListener("focusout", off); };
+  }, []);
+
   const nav: Nav = {
     tab: (t) => { setReading(null); setTab(t); },
     open: (id) => setReading(id),
@@ -42,7 +51,7 @@ export default function App() {
   const v = reading != null ? all.find((x) => x.id === reading) : undefined;
   return (
     <div className="app">
-      <main className={`screen ${tab === "reels" && !v ? "full" : ""}`} key={reading ?? tab}>
+      <main className={`screen ${!v && tab === "reels" ? "full" : ""} ${!v && tab === "ask" ? "chatmode" : ""}`} key={reading ?? tab}>
         {v ? <Reader v={v} all={all} nav={nav} onBack={() => setReading(null)} />
           : tab === "today" ? <Today all={all} nav={nav} />
           : tab === "reels" ? <Reels all={all} nav={nav} />
