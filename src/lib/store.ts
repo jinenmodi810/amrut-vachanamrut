@@ -31,6 +31,10 @@ export type State = {
   dailyDone: Record<string, { challenge?: boolean; quiz?: boolean }>;
   translations: Record<string, string>; // `${id}:${lang}`
   bookmarks: number[];
+  likedReels: string[];
+  reelOrder: number[];
+  reelPos: number;
+  reelXpDay: Record<string, number>;
   onboarded: boolean;
 };
 
@@ -52,6 +56,10 @@ const initial: State = {
   dailyDone: {},
   translations: {},
   bookmarks: [],
+  likedReels: [],
+  reelOrder: [],
+  reelPos: 0,
+  reelXpDay: {},
   onboarded: false,
 };
 

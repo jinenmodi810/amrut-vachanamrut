@@ -38,7 +38,7 @@ export default function Today({ all, nav }: { all: Vachanamrut[]; nav: Nav }) {
           <p className="muted small">{greet}{s.name ? `, ${s.name}` : ""} 🙏</p>
           <h1 className="h1">Jay Swaminarayan</h1>
         </div>
-        <div className="streak" title="Day streak">🔥 {st}</div>
+        <button className="streak" title="Your progress" onClick={() => nav.tab("me")}>🔥 {st}</button>
       </header>
 
       <div className="stats">

@@ -7,17 +7,18 @@ import Reader from "./screens/Reader";
 import Ask from "./screens/Ask";
 import Life from "./screens/Life";
 import Me from "./screens/Me";
+import Reels from "./screens/Reels";
 import Onboarding from "./screens/Onboarding";
 
-export type Tab = "today" | "read" | "ask" | "life" | "me";
+export type Tab = "today" | "reels" | "read" | "ask" | "life" | "me";
 export type Nav = { tab: (t: Tab) => void; open: (id: number) => void; askAbout: (q: string) => void };
 
 const TABS: { id: Tab; icon: string; label: string }[] = [
   { id: "today", icon: "☀️", label: "Today" },
-  { id: "read", icon: "📖", label: "Read" },
+  { id: "reels", icon: "🎬", label: "Reels" },
   { id: "ask", icon: "🪔", label: "Ask" },
+  { id: "read", icon: "📖", label: "Read" },
   { id: "life", icon: "📝", label: "My Life" },
-  { id: "me", icon: "🔥", label: "Me" },
 ];
 
 export default function App() {
@@ -41,9 +42,10 @@ export default function App() {
   const v = reading != null ? all.find((x) => x.id === reading) : undefined;
   return (
     <div className="app">
-      <main className="screen" key={reading ?? tab}>
+      <main className={`screen ${tab === "reels" && !v ? "full" : ""}`} key={reading ?? tab}>
         {v ? <Reader v={v} all={all} nav={nav} onBack={() => setReading(null)} />
           : tab === "today" ? <Today all={all} nav={nav} />
+          : tab === "reels" ? <Reels all={all} nav={nav} />
           : tab === "read" ? <Library all={all} nav={nav} />
           : tab === "ask" ? <Ask nav={nav} draft={draft} clearDraft={() => setDraft("")} />
           : tab === "life" ? <Life nav={nav} />

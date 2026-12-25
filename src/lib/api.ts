@@ -24,3 +24,9 @@ export type Daily = {
   meaning: string; challenge: string; quiz: { q: string; options: string[]; answer: number };
 };
 export const daily = (id: number, lang: Lang) => call<Daily>({ action: "daily", id, lang });
+
+export type Reel = {
+  key: string; id: number; name: string; title: string;
+  hook: string; gujarati: string; translation: string; explain: string; action: string; emoji: string; theme: string;
+};
+export const reels = (ids: number[], lang: Lang) => call<{ reels: Reel[] }>({ action: "reels", ids, lang });

@@ -1,4 +1,4 @@
-// Amrut backend: one Edge Function with three actions — ask, translate, daily.
+// Amrut backend: one Edge Function with four actions — ask, translate, daily, reels.
 // The Claude API key lives only here (secret ANTHROPIC_API_KEY), never in the app.
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
@@ -134,6 +134,33 @@ async function daily(body: { id: number; lang?: string }) {
   return out;
 }
 
+// ---------- reels: 3 short swipeable cards per Vachanamrut (cached for everyone) ----------
+const THEMES = ["sunrise", "ocean", "forest", "night", "lotus", "ember"];
+async function reelsFor(id: number, lang: string) {
+  const v = byId.get(id);
+  if (!v) return [];
+  const { data } = await db.from("reels").select("data").eq("vid", id).eq("lang", lang).maybeSingle();
+  if (data) return data.data as unknown[];
+  const out = parseJson<{ reels: Record<string, string>[] }>(await claude(
+    `You write short-form vertical "reels" for a Gen Z app that teaches the Vachanamrut of Bhagwan Swaminarayan. From the discourse given, make 3 reels, each about a DIFFERENT teaching in it. Write in ${LANG[lang]}. Punchy, relatable to modern life (college, work, phones, relationships), never preachy, never invent teachings. Reply with JSON only:
+{"reels":[{"hook":"scroll-stopping first line, max 10 words","gujarati":"one short line copied EXACTLY from the text","translation":"...","explain":"2 short sentences connecting it to everyday life","action":"one tiny thing to try today, max 14 words","emoji":"one emoji","theme":"one of ${THEMES.join("|")}"}]}`,
+    `${v.section} ${v.number} — ${v.title}\n\n${v.text}`,
+    1400,
+  ));
+  const reels = (out.reels ?? []).slice(0, 3).map((r, i) => ({ ...r, theme: THEMES.includes(r.theme) ? r.theme : THEMES[(id + i) % THEMES.length] }));
+  if (reels.length) await db.from("reels").upsert({ vid: id, lang, data: reels });
+  return reels;
+}
+async function reels(body: { ids: number[]; lang?: string }) {
+  const lang = body.lang && LANG[body.lang] ? body.lang : "en";
+  const ids = (body.ids ?? []).filter((i) => byId.has(i)).slice(0, 4);
+  const results = await Promise.all(ids.map(async (id) => {
+    try { return (await reelsFor(id, lang)).map((r, i) => ({ ...(r as object), key: `${id}-${i}`, id, name: `${byId.get(id)!.section} ${byId.get(id)!.number}`, title: byId.get(id)!.title })); }
+    catch (e) { console.error(e); return []; }
+  }));
+  return { reels: results.flat() };
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   try {
@@ -144,6 +171,7 @@ Deno.serve(async (req) => {
     }
     if (body.action === "translate") return json(await translate(body));
     if (body.action === "daily") return json(await daily(body));
+    if (body.action === "reels") return json(await reels(body));
     return json({ error: "unknown action" }, 400);
   } catch (e) {
     console.error(e);
