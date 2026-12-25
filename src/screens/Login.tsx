@@ -24,6 +24,16 @@ export default function Login() {
     else setStep("code");
   };
 
+  // Beta: sign in without a phone (Supabase anonymous user). The phone can be linked later in Me.
+  const skip = async () => {
+    setErr("");
+    if (!agree) { setErr("Please confirm you're 13 or older and accept the terms"); return; }
+    setBusy(true);
+    const { error } = await sb.auth.signInAnonymously();
+    setBusy(false);
+    if (error) setErr(error.message.toLowerCase().includes("anonymous") ? "Guest sign-in isn't switched on yet (Supabase → Authentication → Allow anonymous sign-ins)." : errText(error));
+  };
+
   const verify = async () => {
     setErr(""); setBusy(true);
     const { error } = await sb.auth.verifyOtp({ phone, token: code.trim(), type: "sms" });
@@ -54,6 +64,9 @@ export default function Login() {
             </label>
             <button className="btn primary" onClick={send} disabled={busy}>{busy ? "Sending…" : "Send code"}</button>
             <p className="muted tiny">We'll text you a 6-digit code. Message & data rates may apply.</p>
+            <div className="or"><span>or</span></div>
+            <button className="btn wide" onClick={skip} disabled={busy}>Continue without phone (beta)</button>
+            <p className="muted tiny">You can add your phone later in Me, so you don't lose your progress.</p>
           </>
         ) : (
           <>

@@ -299,3 +299,5 @@ body.kb .screen.chatmode { padding-bottom: 0; }
 .board { list-style: none; padding: 0; margin: 6px 0 16px; }
 .board li { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 14px; margin-bottom: 6px; background: var(--card); border: 1px solid var(--line); }
 .board li.me { border-color: var(--saffron); } .board .rank { width: 26px; text-align: center; font-weight: 800; } .board .pts { color: var(--gold); }
+.or { display: flex; align-items: center; gap: 10px; margin: 14px 0 4px; color: var(--muted); font-size: 13px; }
+.or::before, .or::after { content: ""; flex: 1; height: 1px; background: var(--line); }

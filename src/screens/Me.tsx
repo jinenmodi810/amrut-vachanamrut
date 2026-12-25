@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { Nav } from "../App";
 import type { Vachanamrut } from "../lib/data";
 import { scheduleReminder } from "../lib/device";
@@ -19,7 +19,27 @@ export default function Me({ all, nav, onBack }: { all: Vachanamrut[]; nav: Nav;
   const st = p ? (p.last_active && new Date(`${p.last_active}T00:00`) >= new Date(Date.now() - 2 * 86400000) ? p.streak : 0) : streak(s.activeDays);
   const lv = level(p?.xp ?? s.xp);
   const topTags = Object.entries(p?.tags ?? {}).sort((a, b) => b[1] - a[1]).slice(0, 5);
-  const signOut = async () => { await sb.auth.signOut(); resetAll(); };
+  const [guest, setGuest] = useState(false);
+  const [phone, setPhone] = useState("");
+  const [otp, setOtp] = useState("");
+  const [otpSent, setOtpSent] = useState(false);
+  useEffect(() => { sb.auth.getUser().then(({ data }) => setGuest(!!data.user?.is_anonymous)); }, []);
+  const linkPhone = async () => {
+    setMsg("");
+    const full = phone.startsWith("+") ? phone.replace(/[^\d+]/g, "") : `+1${phone.replace(/\D/g, "")}`;
+    if (!otpSent) {
+      const { error } = await sb.auth.updateUser({ phone: full });
+      if (error) setMsg(error.message.toLowerCase().includes("provider") || error.message.toLowerCase().includes("sms") ? "Phone sign-in isn't switched on yet — try again soon." : error.message);
+      else { setOtpSent(true); setMsg("Code sent ✓"); }
+    } else {
+      const { error } = await sb.auth.verifyOtp({ phone: full, token: otp, type: "phone_change" });
+      if (error) setMsg(error.message); else { setGuest(false); setMsg("Phone added ✓ You can now sign in with it on any device."); }
+    }
+  };
+  const signOut = async () => {
+    if (guest && !confirm("You're signed in as a guest. If you sign out, you'll lose this account and your progress. Sign out anyway?")) return;
+    await sb.auth.signOut(); resetAll();
+  };
   const deleteAccount = async () => {
     if (!confirm("Delete your Amrut account? Your profile, saves, circles and shares are removed permanently.")) return;
     const { error } = await sb.rpc("delete_my_account");
@@ -56,6 +76,15 @@ export default function Me({ all, nav, onBack }: { all: Vachanamrut[]; nav: Nav;
         <div className="between"><p className="eyebrow">Your feed is tuned for</p><button className="link" onClick={() => nav.go("profile")}>Edit profile</button></div>
         <div className="chips">{topTags.length ? topTags.map(([k]) => <span key={k} className="chip static">{THEME_LABEL[k] ?? k}</span>) : <span className="muted small">Fill in your profile to personalise your feed.</span>}</div>
       </section>
+      {guest && (
+        <section className="card hero">
+          <p className="eyebrow">📱 Secure your account</p>
+          <p className="small">You're using Amrut as a guest. Add your phone so you can sign in on another device and never lose your streak.</p>
+          <input className="input" type="tel" inputMode="tel" placeholder="(312) 555-0123 or +91…" value={phone} onChange={(e) => setPhone(e.target.value)} disabled={otpSent} />
+          {otpSent && <input className="input otp" inputMode="numeric" autoComplete="one-time-code" maxLength={6} placeholder="••••••" value={otp} onChange={(e) => setOtp(e.target.value.replace(/\D/g, ""))} />}
+          <button className="btn primary" disabled={!phone || (otpSent && otp.length < 6)} onClick={linkPhone}>{otpSent ? "Verify" : "Send code"}</button>
+        </section>
+      )}
       <div className="quick">
         <button className="card" onClick={() => nav.go("saved")}>🔖<b>Saved</b></button>
         <button className="card" onClick={() => nav.go("inbox")}>📨<b>Inbox</b></button>
