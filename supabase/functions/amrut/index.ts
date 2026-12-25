@@ -277,6 +277,37 @@ async function retagAll(req: Request) {
   return { done: res.filter((r) => r.status === "fulfilled").length, failed: res.filter((r) => r.status === "rejected").map((r) => String((r as PromiseRejectedResult).reason)) };
 }
 
+// ---------- Narration: studio voice for a reel, made once and stored as an MP3 ----------
+const NARRATOR_VOICE = Deno.env.get("NARRATOR_VOICE") ?? "sage";
+async function narrate(body: { key: string; lang?: string }) {
+  const lang = body.lang && LANG[body.lang] ? body.lang : "en";
+  const [vid, i] = String(body.key ?? "").split("-").map(Number);
+  if (!byId.has(vid) || !(i >= 0 && i < 3)) throw new Error("bad request");
+  const path = `${lang}/${vid}-${i}.mp3`;
+  const publicUrl = db.storage.from("narration").getPublicUrl(path).data.publicUrl;
+  const head = await fetch(publicUrl, { method: "HEAD" });
+  if (head.ok) return { url: publicUrl };
+  const key = Deno.env.get("OPENAI_API_KEY");
+  if (!key) return { url: null }; // app falls back to the phone's voice
+  const { data } = await db.from("reels").select("data").eq("vid", vid).eq("lang", lang).maybeSingle();
+  const r = (data?.data as Record<string, string>[] | undefined)?.[i];
+  if (!r) throw new Error("reel not found");
+  const script = `${r.hook}\n\n${r.translation}\n\n${r.explain}\n\nTry this today: ${r.action}`;
+  const res = await fetch("https://api.openai.com/v1/audio/speech", {
+    method: "POST",
+    headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+    body: JSON.stringify({
+      model: Deno.env.get("TTS_MODEL") ?? "gpt-4o-mini-tts", voice: NARRATOR_VOICE, input: script, response_format: "mp3",
+      instructions: "You are a warm, calm narrator for short spiritual reels for young people. Speak gently and clearly, like a kind older friend at the mandir. Unhurried pace, a short pause between paragraphs. Pronounce Gujarati and Sanskrit words (Maharaj, satsang, maya, bhakti) naturally, Indian-English style.",
+    }),
+  });
+  if (!res.ok) throw new Error(`Voice service ${res.status}: ${(await res.text()).slice(0, 200)}`);
+  const mp3 = new Uint8Array(await res.arrayBuffer());
+  const up = await db.storage.from("narration").upload(path, mp3, { contentType: "audio/mpeg", upsert: true });
+  if (up.error) throw new Error(up.error.message);
+  return { url: publicUrl };
+}
+
 // ---------- Sabha Replay: the discourse as a group chat (cached) ----------
 async function replay(body: { id: number; lang?: string }) {
   const v = byId.get(body.id);
@@ -318,6 +349,7 @@ Deno.serve(async (req) => {
     // Generation actions are cached for everyone, but cap per-user calls to stop abuse.
     if (!(await rateLimit(req, "gen", 300))) return json({ error: "You've hit today's limit. Come back tomorrow 🙏" }, 429);
     if (body.action === "replay") return json(await replay(body));
+    if (body.action === "narrate") return json(await narrate(body));
     if (body.action === "translate") return json(await translate(body));
     if (body.action === "daily") return json(await daily(body));
     if (body.action === "reels") return json(await reels(body));

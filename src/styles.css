@@ -380,3 +380,58 @@ body.kb .screen.chatmode { padding-bottom: 0; }
 .reel, .mine, .stories { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 .sheet.center { text-align: center; } .story-prev { width: 46%; border-radius: 16px; margin: 6px auto 12px; display: block; box-shadow: 0 10px 30px rgba(0,0,0,.4); }
 .splash .btn { margin-top: 10px; }
+
+/* ---------- Animated scenes ---------- */
+.reel .scene { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; }
+.reel .orb { display: none; }
+.scene * { animation-play-state: paused; }
+.reel.active .scene *, .viewer .scene *, .shared-overlay .scene * { animation-play-state: running; }
+.sc-kb { animation: kenburns 18s ease-in-out infinite alternate; transform-origin: 50% 60%; }
+@keyframes kenburns { from { transform: scale(1) translate(0, 0); } to { transform: scale(1.08) translate(-6px, -10px); } }
+.sc-stars circle { fill: #fff; animation: twinkle 3.5s ease-in-out infinite; }
+@keyframes twinkle { 50% { opacity: .2; } }
+.sc-sun { animation: sunrise 14s ease-out infinite alternate; }
+@keyframes sunrise { from { transform: translateY(60px); } to { transform: translateY(-20px); } }
+.sc-rays { animation: rays 40s linear infinite; }
+@keyframes rays { to { transform: rotate(360deg); } }
+.sc-bird { animation: bird 12s linear infinite; }
+@keyframes bird { from { transform: translate(-40px, 180px) scale(.8); } to { transform: translate(430px, 120px) scale(1); } }
+.sc-flag { animation: flag 1.6s ease-in-out infinite; transform-origin: 1.5px -162px; }
+@keyframes flag { 50% { transform: skewY(8deg) scaleX(.85); } }
+.sc-window { animation: twinkle 4s ease-in-out infinite; }
+.sc-moon { animation: drift 20s ease-in-out infinite alternate; }
+.sc-wave { animation: wave linear infinite; }
+@keyframes wave { to { transform: translateX(390px); } }
+.sc-shimmer rect { animation: twinkle 2.2s ease-in-out infinite; } .sc-shimmer rect:nth-child(odd) { animation-delay: 1s; }
+.sc-tree { animation: sway 6s ease-in-out infinite alternate; }
+@keyframes sway { from { transform: rotate(-1.5deg); } to { transform: rotate(1.5deg); } }
+.sc-leaf { animation: leaf linear infinite; }
+@keyframes leaf { 0% { transform: translate(0, 0) rotate(0); opacity: 0; } 10% { opacity: 1; } 100% { transform: translate(-60px, 900px) rotate(540deg); opacity: .6; } }
+.sc-firefly { animation: firefly 4s ease-in-out infinite alternate; }
+@keyframes firefly { 0% { opacity: 0; transform: translate(0,0); } 50% { opacity: 1; } 100% { opacity: .2; transform: translate(20px, -30px); } }
+.sc-lotus { animation: bobLotus 4s ease-in-out infinite alternate; }
+@keyframes bobLotus { to { transform: translateY(-6px); } }
+.sc-lotus { transform-box: fill-box; }
+.sc-petal { animation: petal 9s linear infinite; }
+@keyframes petal { from { opacity: 0; } 15% { opacity: .9; } to { transform: translate(40px, -600px) rotate(200deg); opacity: 0; } }
+.sc-spark { animation: spark 5s linear infinite; }
+@keyframes spark { from { transform: translateY(0); opacity: 1; } to { transform: translate(20px, -520px); opacity: 0; } }
+.sc-flame { animation: flameFlicker .9s ease-in-out infinite alternate; transform-box: fill-box; transform-origin: 50% 100%; }
+@keyframes flameFlicker { to { transform: scale(.85, 1.12) skewX(4deg); opacity: .85; } }
+.sc-halo { animation: halo 3.5s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+@keyframes halo { 50% { transform: scale(1.18); opacity: .75; } }
+.sc-person { animation: breathe 5s ease-in-out infinite; transform-box: fill-box; transform-origin: 50% 100%; }
+@keyframes breathe { 50% { transform: scaleY(1.015); } }
+.sc-river { animation: twinkle 5s ease-in-out infinite; }
+.reel-body { z-index: 2; }
+.reel .reel-vachan, .reel .reel-action { background: rgba(0,0,0,.38); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+.reel .reel-hook, .reel .reel-explain { text-shadow: 0 2px 14px rgba(0,0,0,.6); }
+@media (prefers-reduced-motion: reduce) { .scene * { animation: none !important; } }
+/* leave the lower part of each reel for the animated scene */
+.reel { align-items: flex-start; }
+.reel-body { padding-top: calc(env(safe-area-inset-top) + 64px); }
+.reel .reel-explain { display: none; }
+.reel.active .reel-explain { display: block; }
+.reel .reel-vachan { margin-bottom: 1.2vh; }
+.reel-foot { text-shadow: 0 1px 8px rgba(0,0,0,.8); }
+@media (max-height: 760px) { .reel.active .reel-explain { display: none; } }

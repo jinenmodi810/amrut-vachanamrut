@@ -4,7 +4,7 @@ import ReelCard from "../components/ReelCard";
 import SendSheet from "../components/SendSheet";
 import { loadIndex, reels as fetchReels, type Reel } from "../lib/api";
 import type { Vachanamrut } from "../lib/data";
-import { speak, stopSpeaking } from "../lib/device";
+import { narrate, stopNarration, unlockAudio } from "../lib/narration";
 import { toggleSave } from "../lib/saves";
 import { ambientOn, toggleAmbient } from "../lib/fx";
 import { shareReel } from "../lib/share";
@@ -23,7 +23,7 @@ export default function Reels({ all, nav }: { all: Vachanamrut[]; nav: Nav }) {
   const [loading, setLoading] = useState(false);
   const [err, setErr] = useState("");
   const [active, setActive] = useState(0);
-  const [narrate, setNarrate] = useState(false);
+  const [voice, setVoice] = useState(() => localStorage.getItem("amrut:voice") === "1");
   const [sending, setSending] = useState<Reel | null>(null);
   const [toast, setToast] = useState("");
   const [amb, setAmb] = useState(ambientOn());
@@ -75,7 +75,7 @@ export default function Reels({ all, nav }: { all: Vachanamrut[]; nav: Nav }) {
 
   useEffect(() => { setItems([]); setActive(0); order.current = []; }, [lang, tagsKey]);
   useEffect(() => { if (!items.length) loadMore(); }, [items.length, loadMore]);
-  useEffect(() => () => { stopSpeaking(); if (ambientOn()) toggleAmbient(); }, []);
+  useEffect(() => () => { stopNarration(); if (ambientOn()) toggleAmbient(); }, []);
 
   useEffect(() => {
     const el = feed.current;
@@ -102,10 +102,10 @@ export default function Reels({ all, nav }: { all: Vachanamrut[]; nav: Nav }) {
   }, [items, loadMore]);
 
   useEffect(() => {
-    stopSpeaking();
+    stopNarration();
     const r = items[active];
-    if (narrate && r) speak(`${r.hook}. ${r.translation}. ${r.explain}. ${r.action}`, lang);
-  }, [active, narrate]); // eslint-disable-line react-hooks/exhaustive-deps
+    if (voice && r) narrate(r, lang);
+  }, [active, voice]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const flash = (t: string) => { setToast(t); setTimeout(() => setToast(""), 1800); };
   const share = async (r: Reel) => {
@@ -121,7 +121,8 @@ export default function Reels({ all, nav }: { all: Vachanamrut[]; nav: Nav }) {
         <div className="row-actions">
           <button className="pill" onClick={() => nav.go("saved")}>🔖 Saved</button>
           <button className={`pill ${amb ? "on" : ""}`} onClick={() => setAmb(toggleAmbient())} aria-label="Ambient tanpura">🎵</button>
-          <button className={`pill ${narrate ? "on" : ""}`} onClick={() => setNarrate(!narrate)} aria-label="Voice">{narrate ? "🔊" : "🔈"}</button>
+          <button className={`pill ${voice ? "on" : ""}`} aria-label="Narrator"
+            onClick={() => { const v = !voice; if (v) unlockAudio(); else stopNarration(); localStorage.setItem("amrut:voice", v ? "1" : "0"); setVoice(v); }}>{voice ? "🔊 Voice" : "🔈 Voice"}</button>
         </div>
       </div>
 

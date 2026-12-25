@@ -1,5 +1,6 @@
 import type { Reel } from "../lib/api";
 import { diyaBurst } from "../lib/fx";
+import Scene from "./Scene";
 
 type Props = {
   r: Reel; index?: number; active?: boolean; saved: boolean;
@@ -10,7 +11,7 @@ type Props = {
 export default function ReelCard({ r, index, active, saved, onSave, onSend, onShare, onAsk, onRead, height }: Props) {
   return (
     <section data-i={index} className={`reel t-${r.theme} ${active ? "active" : ""}`} style={height ? { height } : undefined} onDoubleClick={(e) => { diyaBurst(e.clientX, e.clientY); if (!saved) onSave(); }}>
-      <div className="orb a" /><div className="orb b" />
+      <Scene theme={r.theme} seed={r.id * 3 + Number(r.key.split("-")[1] ?? 0)} />
       <div className="reel-body">
         {r.forYou && <div className="foryou">✨ For you · {r.forYou}</div>}
         <div className="reel-emoji">{r.emoji}</div>
