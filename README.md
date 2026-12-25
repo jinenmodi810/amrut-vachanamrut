@@ -1,4 +1,4 @@
-# Amrut 🪔 — the Vachanamrut, made for today
+# Vachanamrut Sathi 🪔 — your daily companion for the Vachanamrut
 
 A modern Vachanamrut app: read all 273 Vachanamruts, ask questions by voice, and get answers grounded in the text and in what's going on in your life.
 

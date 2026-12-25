@@ -52,7 +52,7 @@ export default function Ask({ nav, draft, clearDraft }: { nav: Nav; draft: strin
   return (
     <div className="ask">
       <header className="pad top">
-        <div><h1 className="h1">Ask Amrut</h1><p className="muted small">Answers from the Vachanamrut{s.useLife && s.life.length ? ", shaped by your life notes" : ""}</p></div>
+        <div><h1 className="h1">Ask Sathi</h1><p className="muted small">Answers from the Vachanamrut{s.useLife && s.life.length ? ", shaped by your life notes" : ""}</p></div>
         <div className="row-actions">
           <button className={`icon ${s.speakReplies ? "on" : ""}`} onClick={() => { stopSpeaking(); setState({ speakReplies: !s.speakReplies }); }} title="Read answers aloud">{s.speakReplies ? "🔊" : "🔈"}</button>
           {!!s.chat.length && <button className="icon" onClick={() => setState({ chat: [] })} title="New chat">✚</button>}

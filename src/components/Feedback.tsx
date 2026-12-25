@@ -26,11 +26,11 @@ export default function Feedback({ screen, onClose }: { screen: string; onClose:
     <div className="sheet-bg" onClick={onClose}>
       <div className="sheet" onClick={(e) => e.stopPropagation()}>
         <div className="grab" />
-        {done ? (<><h3>Thank you 🙏</h3><p className="muted">We read every report. This helps make Amrut better for everyone.</p><button className="btn primary wide" onClick={onClose}>Close</button></>) : (<>
+        {done ? (<><h3>Thank you 🙏</h3><p className="muted">We read every report. This helps make Vachanamrut Sathi better for everyone.</p><button className="btn primary wide" onClick={onClose}>Close</button></>) : (<>
           <h3>Help us improve</h3>
           <div className="seg">{(["bug", "idea", "content"] as const).map((k) => <button key={k} className={kind === k ? "on" : ""} onClick={() => setKind(k)}>{k === "bug" ? "🐞 Bug" : k === "idea" ? "💡 Idea" : "📖 Wrong content"}</button>)}</div>
           <textarea className="input" rows={5} autoFocus value={text} onChange={(e) => setText(e.target.value)} maxLength={4000}
-            placeholder={kind === "bug" ? "What happened? What did you expect?" : kind === "idea" ? "What would make Amrut better for you?" : "Which reel or answer, and what's wrong with it?"} />
+            placeholder={kind === "bug" ? "What happened? What did you expect?" : kind === "idea" ? "What would make Vachanamrut Sathi better for you?" : "Which reel or answer, and what's wrong with it?"} />
           <p className="muted tiny">We'll include your screen ({screen}) and device type.</p>
           {err && <p className="err">{err}</p>}
           <button className="btn primary wide" disabled={busy || !text.trim()} onClick={send}>{busy ? "Sending…" : "Send"}</button>

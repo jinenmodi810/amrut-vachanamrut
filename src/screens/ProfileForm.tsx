@@ -71,7 +71,7 @@ export default function ProfileForm({ existing, onDone, onCancel }: { existing?:
 
         {step === 0 && (<>
           <h1 className="h1">Jay Swaminarayan 🙏</h1>
-          <p className="muted left">Let's make Amrut yours. This takes a minute.</p>
+          <p className="muted left">Let's make Sathi yours. This takes a minute.</p>
           <h2>Your name</h2>
           <input className="input" value={name} onChange={(e) => setName(e.target.value)} placeholder="First name" autoComplete="given-name" />
           <h2>Pick a username</h2>
@@ -99,7 +99,7 @@ export default function ProfileForm({ existing, onDone, onCancel }: { existing?:
         </>)}
 
         {step === 3 && (<>
-          <h2>What do you want from Amrut?</h2>
+          <h2>What do you want from Sathi?</h2>
           <Chips options={GOALS} value={goals} onChange={setGoals} max={3} />
           <h2>Answer me in</h2>
           <Chips options={LANGS.map((l) => l.label)} value={[LANGS.find((l) => l.id === lang)!.label]} onChange={(v) => setLang(LANGS.find((l) => l.label === v[0])!.id)} multi={false} />

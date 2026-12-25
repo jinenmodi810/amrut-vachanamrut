@@ -93,7 +93,7 @@ function CircleView({ c, all, nav, onBack }: { c: Circle; all: Vachanamrut[]; na
   const wv = weekly ? all.find((v) => v.id === weekly) : undefined;
   const invite = async () => {
     const url = `${location.origin}${location.pathname}?join=${c.code}`;
-    const text = `Join "${c.name}" on Amrut — we read the Vachanamrut together 🪔\nCode: ${c.code}\n${url}`;
+    const text = `Join "${c.name}" on Vachanamrut Sathi — we read the Vachanamrut together 🪔\nCode: ${c.code}\n${url}`;
     try { if (navigator.share) await navigator.share({ text }); else { await navigator.clipboard.writeText(text); setMsg("Invite copied ✓"); } } catch { /* cancelled */ }
   };
   const setWeek = async (vid: number) => {

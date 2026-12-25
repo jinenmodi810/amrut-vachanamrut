@@ -1,10 +1,10 @@
 import type { CapacitorConfig } from "@capacitor/cli";
 
 const config: CapacitorConfig = {
-  appId: "com.jinenmodi.amrut",
-  appName: "Amrut",
+  appId: "com.jinenmodi.vachanamrutsathi",
+  appName: "Vachanamrut Sathi",
   webDir: "dist",
-  ios: { contentInset: "never", backgroundColor: "#0d0a14" },
+  ios: { contentInset: "never", backgroundColor: "#f3f7fb" },
   plugins: { LocalNotifications: { iconColor: "#ff8a2a" } },
 };
 export default config;

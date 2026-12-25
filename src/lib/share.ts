@@ -57,7 +57,7 @@ export async function storyImage(r: Reel): Promise<Blob> {
   for (const l of al) { ctx.fillText(l, 110, ay); ay += 56; }
   ctx.font = `600 40px ${sys}`; ctx.fillStyle = "rgba(255,255,255,.9)";
   ctx.fillText(`Vachanamrut · ${r.name}`, 90, H - 230);
-  ctx.font = `800 48px ${sys}`; ctx.fillText("🪔 Amrut", 90, H - 150);
+  ctx.font = `800 48px ${sys}`; ctx.fillText("🪔 Vachanamrut Sathi", 90, H - 150);
   ctx.font = `34px ${sys}`; ctx.fillStyle = "rgba(255,255,255,.7)"; ctx.fillText("Find the vachan for your life", 90, H - 98);
   return new Promise((res) => c.toBlob((b) => res(b!), "image/png"));
 }

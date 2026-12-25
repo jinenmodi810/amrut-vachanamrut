@@ -435,3 +435,104 @@ body.kb .screen.chatmode { padding-bottom: 0; }
 .reel .reel-vachan { margin-bottom: 1.2vh; }
 .reel-foot { text-shadow: 0 1px 8px rgba(0,0,0,.8); }
 @media (max-height: 760px) { .reel.active .reel-explain { display: none; } }
+
+/* =====================================================================
+   Vachanamrut Sathi light theme (navy + soft blue). Reels, Stories and
+   scratch cards stay dark and full-bleed, like Instagram.
+   ===================================================================== */
+:root {
+  --bg: #f3f7fb; --bg2: #ffffff; --card: #ffffff; --line: #dfe7f0;
+  --text: #0f2a44; --muted: #5b6b7c; --gold: #b45309;
+  --navy: #0f2d4a; --navy2: #1d4b78; --soft: #e6eef6;
+  --grad: linear-gradient(135deg, #1d4b78, #0f2d4a);
+  --saffron-grad: linear-gradient(135deg, #ff9a2a, #f05a28);
+}
+html, body { background: var(--bg); }
+body { background: var(--bg); color: var(--text); }
+.card { background: #fff; border: 1px solid #e3eaf2; box-shadow: 0 2px 12px rgba(15,45,74,.06); -webkit-backdrop-filter: none; backdrop-filter: none; }
+.hero { background: linear-gradient(160deg, #e9f1f9, #ffffff 70%); border-color: #d6e2ee; }
+.input { background: #fff; border-color: #d6e0ea; color: var(--text); }
+.input:focus { border-color: var(--navy2); }
+.chip { background: var(--soft); border-color: transparent; color: var(--navy); font-weight: 600; }
+.chip.on { background: var(--navy); color: #fff; }
+.btn { background: var(--soft); border-color: transparent; color: var(--navy); }
+.btn.primary { background: var(--grad); color: #fff; box-shadow: 0 8px 20px -10px rgba(15,45,74,.7); }
+.btn.ghost { background: transparent; color: var(--navy2); }
+.link { color: var(--navy2); }
+.icon { background: #fff; border: 1px solid #dfe7f0; }
+.stat { background: #fff; border-color: #e3eaf2; }
+.bar { background: rgba(15,45,74,.1); } .bar i { background: var(--saffron-grad); }
+.eyebrow { color: #b45309; }
+.eyebrow.sec { color: var(--navy); font-size: 15px; letter-spacing: .04em; font-weight: 850; margin: 18px 0 8px; }
+.h1, .h1.shine { color: var(--navy); background: none; -webkit-background-clip: initial; background-clip: initial; animation: none; }
+.streak { background: #fff3e6; border-color: #ffd3a8; color: #b45309; }
+.risk { background: #fff4e8; border-color: #ffd3a8; color: #7c2d12; }
+.shimmer { background: linear-gradient(90deg, #e6eef6, #f6f9fc, #e6eef6); background-size: 200% 100%; }
+.vachan { background: rgba(15,45,74,.04); border-left-color: #f05a28; }
+.row { border-bottom-color: #e3eaf2; } .dot { background: var(--soft); border-color: transparent; color: var(--navy); } .dot.on { background: var(--grad); color: #fff; }
+.seg { background: var(--soft); border-color: transparent; } .seg button { color: var(--navy); } .seg .on { background: var(--navy); color: #fff; }
+.reader .rbar { background: rgba(243,247,251,.92); border-bottom-color: #e3eaf2; }
+.font button { background: var(--soft); color: var(--navy); }
+.composer { background: rgba(243,247,251,.96); border-top-color: #e3eaf2; }
+.mic { background: #fff; border-color: #dfe7f0; } .send { background: var(--grad); }
+.bubble.me { background: var(--grad); color: #fff; } .bubble.bot { background: #fff; border-color: #e3eaf2; }
+.quote { background: rgba(15,45,74,.04); border-left-color: #f05a28; }
+.replay-head { background: #fff; border-color: #e3eaf2; }
+.msg .av { background: #fff; border-color: #e3eaf2; } .msg .bub { background: #fff; border-color: #e3eaf2; }
+.msg .bub b { color: var(--navy2); } .msg.sant .bub b { color: #b45309; }
+.msg.maharaj .bub { background: linear-gradient(135deg, #ff9a2a, #f05a28); color: #fff; } .msg.maharaj .bub b { color: #fff3d6; } .msg.maharaj .av { background: var(--saffron-grad); }
+.takeaway { background: #fff7e6; border-color: #ffd9a0; }
+.opt { background: #fff; border-color: #dfe7f0; color: var(--text); }
+.sheet { background: #fff; border-top-color: #e3eaf2; } .grab { background: #cfd9e4; } .sheet-bg { background: rgba(15,45,74,.35); }
+.toast { background: var(--navy); color: #fff; border-color: transparent; }
+.badge { background: #fff; border-color: #e3eaf2; } .badge.got { border-color: #ffd3a8; }
+.board li { background: #fff; border-color: #e3eaf2; } .board li.me { border-color: var(--navy2); } .board .pts { color: #b45309; }
+.days i { background: var(--soft); } .days i.on { background: var(--saffron-grad); }
+.quick .card b { color: var(--navy); }
+.chip.static { background: var(--soft); }
+.toggle input { accent-color: var(--navy2); }
+.avatar { background: var(--grad); }
+.code { color: #b45309; }
+.list .row b { color: var(--navy); }
+.feat-row span { background: #fff; border-color: #e3eaf2; color: var(--navy); }
+
+/* navy bottom bar like the screenshots */
+.tabbar { background: var(--navy); border-top: 0; box-shadow: 0 -4px 20px rgba(15,45,74,.15); }
+.tab { color: #fff; opacity: .55; } .tab.on { opacity: 1; }
+.tab.center .ti { background: var(--saffron-grad); box-shadow: 0 10px 24px -8px rgba(240,90,40,.7); }
+
+/* story bubbles */
+.bubble .in { background: #fff; border-color: #fff; box-shadow: inset 0 0 0 1px #e3eaf2; }
+.bubble.seen .ring { background: #cfd9e4; }
+.bubble small { color: var(--navy); }
+
+/* login / onboarding */
+.onb, .splash { background: radial-gradient(900px 420px at 50% -120px, #dbe8f5 0%, var(--bg) 65%); color: var(--text); }
+.onb-glow { background: radial-gradient(#9cc2e8, transparent 65%); opacity: .35; }
+.onb-card h1 { background: none; -webkit-background-clip: initial; background-clip: initial; color: var(--navy); font-size: 38px; line-height: 1.05; }
+.onb-card h1 span { color: #f05a28; }
+.hook-rotator p { background: linear-gradient(90deg, #c2410c, #e11d48); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.steps-dots i { background: #dfe7f0; } .steps-dots i.on { background: var(--grad); }
+.or::before, .or::after { background: #dfe7f0; }
+
+/* dark, immersive surfaces keep white text */
+.reel, .reels-top, .stories, .mine, .path-card, .path-hero, .mini, .celebrate, .shared-overlay, .reels.viewer { color: #fff; }
+.reel .muted, .stories .muted, .mine .muted, .path-card .muted { color: rgba(255,255,255,.75); }
+.reels { background: #07050f; }
+.reels-top .pill { color: #fff; }
+.path-card .chev, .mine .tr { color: rgba(255,255,255,.85); }
+.stories .opt { color: #fff; }
+.mine-actions .btn { color: #fff; }
+.path-hero .bar { background: rgba(0,0,0,.25); }
+.ask-cta b { color: var(--navy); }
+.install b { color: var(--navy); }
+.dotbadge { background: #f05a28; }
+/* themed cards keep their colour on the light theme */
+.card.t-sunrise { background: linear-gradient(160deg, #ff7e3a, #d9306b 60%, #5a1450); }
+.card.t-ocean { background: linear-gradient(160deg, #1d6fb8, #1b3a8a 60%, #0f1d4a); }
+.card.t-forest { background: linear-gradient(160deg, #15805a, #0e4a46 60%, #0a2a2c); }
+.card.t-night { background: linear-gradient(160deg, #3a2a6f, #1d1442 60%, #0d0a22); }
+.card.t-lotus { background: linear-gradient(160deg, #c2417a, #7c2d74 55%, #3b1648); }
+.card.t-ember { background: linear-gradient(160deg, #c2441e, #7a2222 55%, #2e0f0f); }
+.card[class*="t-"] { border: 0; color: #fff; box-shadow: 0 10px 24px -14px rgba(15,45,74,.6); }
+.card[class*="t-"] b, .card[class*="t-"] .h1 { color: #fff; }

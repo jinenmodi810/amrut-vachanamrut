@@ -152,7 +152,7 @@ export default function Today({ all, nav }: { all: Vachanamrut[]; nav: Nav }) {
       {isIOS && !standalone && !hideInstall && (
         <div className="card install">
           <img src="apple-touch-icon.png" alt="" />
-          <div><b>Add Amrut to your Home Screen</b><p className="muted small">Tap <b>Share ⬆︎</b>, then <b>Add to Home Screen</b>.</p></div>
+          <div><b>Add Vachanamrut Sathi to your Home Screen</b><p className="muted small">Tap <b>Share ⬆︎</b>, then <b>Add to Home Screen</b>.</p></div>
           <button className="x" onClick={() => { localStorage.setItem("amrut:install-hint", "no"); setHideInstall(true); }}>✕</button>
         </div>
       )}

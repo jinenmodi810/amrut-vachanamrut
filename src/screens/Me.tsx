@@ -41,7 +41,7 @@ export default function Me({ all, nav, onBack }: { all: Vachanamrut[]; nav: Nav;
     await sb.auth.signOut(); resetAll();
   };
   const deleteAccount = async () => {
-    if (!confirm("Delete your Amrut account? Your profile, saves, circles and shares are removed permanently.")) return;
+    if (!confirm("Delete your Vachanamrut Sathi account? Your profile, saves, circles and shares are removed permanently.")) return;
     const { error } = await sb.rpc("delete_my_account");
     if (error) { setMsg(error.message); return; }
     await sb.auth.signOut(); localStorage.clear(); resetAll(); location.reload();
@@ -79,7 +79,7 @@ export default function Me({ all, nav, onBack }: { all: Vachanamrut[]; nav: Nav;
       {guest && (
         <section className="card hero">
           <p className="eyebrow">📱 Secure your account</p>
-          <p className="small">You're using Amrut as a guest. Add your phone so you can sign in on another device and never lose your streak.</p>
+          <p className="small">You're using Vachanamrut Sathi as a guest. Add your phone so you can sign in on another device and never lose your streak.</p>
           <input className="input" type="tel" inputMode="tel" placeholder="(312) 555-0123 or +91…" value={phone} onChange={(e) => setPhone(e.target.value)} disabled={otpSent} />
           {otpSent && <input className="input otp" inputMode="numeric" autoComplete="one-time-code" maxLength={6} placeholder="••••••" value={otp} onChange={(e) => setOtp(e.target.value.replace(/\D/g, ""))} />}
           <button className="btn primary" disabled={!phone || (otpSent && otp.length < 6)} onClick={linkPhone}>{otpSent ? "Verify" : "Send code"}</button>
@@ -127,7 +127,7 @@ export default function Me({ all, nav, onBack }: { all: Vachanamrut[]; nav: Nav;
         <button className="btn ghost danger wide" onClick={deleteAccount}>Delete my account</button>
         <a className="link" href="privacy.html" target="_blank" rel="noreferrer">Privacy Policy & Terms</a>
       </section>
-      <p className="muted tiny center">Amrut {APP_VERSION} · Independent app, not affiliated with any sanstha. Vachanamrut text: original Gujarati (1819–1829). English and Hindi are AI translations; answers and reels are AI explanations — for important decisions, also speak with your sants and elders.</p>
+      <p className="muted tiny center">Vachanamrut Sathi {APP_VERSION} · Independent app, not affiliated with any sanstha. Vachanamrut text: original Gujarati (1819–1829). English and Hindi are AI translations; answers and reels are AI explanations — for important decisions, also speak with your sants and elders.</p>
       {fb && <Feedback screen="me" onClose={() => setFb(false)} />}
     </div>
   );
