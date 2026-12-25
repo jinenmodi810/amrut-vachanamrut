@@ -109,7 +109,8 @@ export default function Me({ all, nav, onBack }: { all: Vachanamrut[]; nav: Nav;
         <label>Answer language</label>
         <div className="chips">{LANGS.map((l) => <button key={l.id} className={`chip ${s.lang === l.id ? "on" : ""}`} onClick={() => setState({ lang: l.id })}>{l.label}</button>)}</div>
 
-        <label className="toggle"><input type="checkbox" checked={s.reminder.on} onChange={(e) => reminder(e.target.checked)} /> Daily Vachanamrut reminder</label>
+        <label className="toggle"><input type="checkbox" checked={s.reminder.on} disabled={!("Capacitor" in window && (window as unknown as { Capacitor: { isNativePlatform: () => boolean } }).Capacitor.isNativePlatform())} onChange={(e) => reminder(e.target.checked)} /> Daily Vachanamrut reminder</label>
+        {!("Capacitor" in window) && <p className="muted tiny">Daily reminders arrive with the iPhone app (coming soon).</p>}
         {s.reminder.on && (
           <input type="time" className="input" value={`${String(s.reminder.hour).padStart(2, "0")}:${String(s.reminder.minute).padStart(2, "0")}`}
             onChange={(e) => { const [h, m] = e.target.value.split(":").map(Number); reminder(true, h, m); }} />

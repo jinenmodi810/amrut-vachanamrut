@@ -69,7 +69,13 @@ const initial: State = {
 };
 
 let state: State = (() => {
-  try { return { ...initial, ...JSON.parse(localStorage.getItem(KEY) || "{}") }; } catch { return initial; }
+  try {
+    const s = { ...initial, ...JSON.parse(localStorage.getItem(KEY) || "{}") } as State;
+    // Big caches live in their own keys so the main state never hits the storage limit.
+    for (const [k, v] of Object.entries(s.translations ?? {})) { try { localStorage.setItem(`amrut:tr:${k}`, v); } catch { /* full */ } }
+    s.translations = {};
+    return s;
+  } catch { return initial; }
 })();
 const listeners = new Set<() => void>();
 
@@ -82,8 +88,13 @@ export async function hydrate() {
 export function getState() { return state; }
 export function setState(patch: Partial<State> | ((s: State) => Partial<State>)) {
   state = { ...state, ...(typeof patch === "function" ? patch(state) : patch) };
+  if (state.chat.length > 60) state = { ...state, chat: state.chat.slice(-60) };
   const raw = JSON.stringify(state);
-  try { localStorage.setItem(KEY, raw); } catch { /* storage full */ }
+  try { localStorage.setItem(KEY, raw); } catch {
+    // storage full: drop disposable caches and retry once
+    for (const k of Object.keys(localStorage)) if (/^amrut:(reels|daily|replay|tr):/.test(k)) localStorage.removeItem(k);
+    try { localStorage.setItem(KEY, raw); } catch { /* give up quietly */ }
+  }
   if (Capacitor.isNativePlatform()) Preferences.set({ key: KEY, value: raw });
   listeners.forEach((l) => l());
 }
@@ -104,7 +115,7 @@ export function award(xp: number, reason = "") {
     activeDays: s.activeDays.includes(today()) ? s.activeDays : [...s.activeDays, today()],
   }));
   // Server is the source of truth for circle leaderboards.
-  sb.rpc("add_xp", { p_amount: Math.min(50, Math.max(1, xp)), p_reason: reason }).then(({ data }) => {
+  sb.rpc("add_xp", { p_amount: Math.min(50, Math.max(1, xp)), p_reason: reason, p_day: today() }).then(({ data }) => {
     const row = (data as { xp: number; streak: number }[] | null)?.[0];
     if (row && state.profile) setState({ profile: { ...state.profile, xp: row.xp, streak: row.streak } });
   });

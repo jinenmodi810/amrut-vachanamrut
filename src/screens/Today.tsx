@@ -30,6 +30,8 @@ export default function Today({ all, nav }: { all: Vachanamrut[]; nav: Nav }) {
   const [card, setCard] = useState<Daily | null>(null);
   const [index, setIndex] = useState<Index>({});
   const [mine, setMine] = useState<Reel | null>(null);
+  const [mineErr, setMineErr] = useState(false);
+  const [retry, setRetry] = useState(0);
   const [forYou, setForYou] = useState<Reel[]>([]);
   const [story, setStory] = useState<"today" | "foryou" | null>(null);
   const [revealed, setRevealed] = useState(() => localStorage.getItem(`amrut:scratch:${today()}`) === "1");
@@ -42,7 +44,12 @@ export default function Today({ all, nav }: { all: Vachanamrut[]; nav: Nav }) {
   const activeToday = s.activeDays.includes(today());
   const bestPath = useMemo(() => [...PATHS].sort((a, b) => score(tags, b.themes) - score(tags, a.themes))[0], [JSON.stringify(tags)]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  useEffect(() => { sb.from("shares").select("id", { count: "exact", head: true }).eq("seen", false).then(({ count }) => setUnread(count ?? 0)); }, []);
+  useEffect(() => {
+    sb.auth.getUser().then(({ data }) => {
+      if (!data.user) return;
+      sb.from("shares").select("id", { count: "exact", head: true }).eq("seen", false).eq("to_user", data.user.id).then(({ count }) => setUnread(count ?? 0));
+    });
+  }, []);
 
   // Today's shared Vachanamrut card (for Stories)
   useEffect(() => {
@@ -50,11 +57,12 @@ export default function Today({ all, nav }: { all: Vachanamrut[]; nav: Nav }) {
     const c = localStorage.getItem(key);
     if (c) { setCard(JSON.parse(c)); return; }
     daily(v.id, s.lang).then((d) => { localStorage.setItem(key, JSON.stringify(d)); setCard(d); }).catch(() => {});
-  }, [v.id, s.lang]);
+  }, [v.id, s.lang, retry]);
 
   // "Your vachan today" (scratch card) + "For you" story: personal picks from the theme index
   useEffect(() => {
     (async () => {
+      setMineErr(false);
       let idx: Index = {};
       try { idx = await loadIndex(); } catch { /* fallback below */ }
       setIndex(idx);
@@ -68,9 +76,9 @@ export default function Today({ all, nav }: { all: Vachanamrut[]; nav: Nav }) {
         const others = [top[(dayNum() + 1) % top.length]?.id, top[(dayNum() + 2) % top.length]?.id].filter((x): x is number => !!x && x !== pick);
         const extra = (await Promise.all(others.map((id) => reelsForId(id, s.lang).catch(() => [])))).map((a) => a[0]).filter(Boolean) as Reel[];
         setForYou([...(r ? [r] : []), ...extra]);
-      } catch { /* scratch card shows retry */ }
+      } catch { setMineErr(true); }
     })();
-  }, [s.lang, all, JSON.stringify(tags)]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [s.lang, all, JSON.stringify(tags), retry]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const mark = (k: "challenge" | "quiz", xp: number) => {
     if (done[k]) return;
@@ -103,7 +111,7 @@ export default function Today({ all, nav }: { all: Vachanamrut[]; nav: Nav }) {
   }));
 
   const bubbles = [
-    { k: "today", icon: "🪔", label: "Today", ready: !!card, open: () => setStory("today") },
+    { k: "today", icon: "🪔", label: "Today", ready: true, open: () => { if (card) setStory("today"); else setRetry((n) => n + 1); } },
     { k: "foryou", icon: "✨", label: "For you", ready: forYou.length > 0, open: () => setStory("foryou") },
     { k: "path", icon: bestPath.emoji, label: "My path", ready: true, open: () => nav.go(`path:${bestPath.id}`) },
     { k: "sabha", icon: "💬", label: "Sabha", ready: true, open: () => nav.open(v.id) },
@@ -150,6 +158,12 @@ export default function Today({ all, nav }: { all: Vachanamrut[]; nav: Nav }) {
       )}
 
       <p className="eyebrow sec">Your vachan today</p>
+      {!mine ? (
+        <div className="scratch"><div className="mine t-night center">
+          {mineErr ? <><p>Couldn't load your vachan.</p><button className="btn primary" onClick={() => setRetry((n) => n + 1)}>Try again</button></>
+            : <><div className="logo big">🪔</div><p className="muted small">Choosing your vachan for today…</p><div className="shimmer" /></>}
+        </div></div>
+      ) : (
       <ScratchCard revealed={revealed} onReveal={() => { localStorage.setItem(`amrut:scratch:${today()}`, "1"); setRevealed(true); award(5, "scratch"); }}>
         {mine ? (
           <div className={`mine t-${mine.theme}`}>
@@ -164,8 +178,9 @@ export default function Today({ all, nav }: { all: Vachanamrut[]; nav: Nav }) {
               <button className="btn sm" onClick={() => nav.open(mine.id)}>📖 {mine.name}</button>
             </div>
           </div>
-        ) : <div className="mine t-night"><div className="shimmer" /><div className="shimmer" /><p className="muted small">Choosing your vachan…</p></div>}
+        ) : null}
       </ScratchCard>
+      )}
 
       <div className="stats">
         <div className="stat"><b>Lv {lv.lvl}</b><span>{lv.title}</span><div className="bar"><i style={{ width: `${lv.pct * 100}%` }} /></div></div>

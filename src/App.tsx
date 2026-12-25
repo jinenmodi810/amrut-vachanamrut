@@ -3,7 +3,7 @@ import { getState, hydrate, setState, useStore } from "./lib/store";
 import { loadAll, type Vachanamrut } from "./lib/data";
 import { loadProfile, useSession } from "./lib/supabase";
 import { loadSavedKeys } from "./lib/saves";
-import { reelByKey, type Reel } from "./lib/api";
+import { profileTags, reelByKey, type Reel } from "./lib/api";
 import Today from "./screens/Today";
 import Library from "./screens/Library";
 import Reader from "./screens/Reader";
@@ -38,6 +38,13 @@ export default function App() {
   const session = useSession();
   const profile = useStore((s) => s.profile);
   const [profileLoaded, setProfileLoaded] = useState(false);
+  const [loadErr, setLoadErr] = useState("");
+  const [shareReady, setShareReady] = useState<{ file: File; text: string } | null>(null);
+  useEffect(() => {
+    const on = (e: Event) => setShareReady((e as CustomEvent).detail);
+    window.addEventListener("amrut:share-ready", on);
+    return () => window.removeEventListener("amrut:share-ready", on);
+  }, []);
   const [all, setAll] = useState<Vachanamrut[]>([]);
   const [tab, setTab] = useState<Tab>(() => (new URLSearchParams(location.search).get("join") ? "circles" : "today"));
   const [page, setPage] = useState<Page | null>(null);
@@ -58,11 +65,15 @@ export default function App() {
   // After sign-in: load profile + saves.
   useEffect(() => {
     if (!session) { setProfileLoaded(session === null); return; }
-    setProfileLoaded(false);
+    setProfileLoaded(false); setLoadErr("");
     loadProfile().then((p) => {
       setState({ profile: p, ...(p ? { lang: (p.lang as never) ?? getState().lang, name: p.name, onboarded: true } : {}) });
       setProfileLoaded(true);
-    });
+      // If personalisation didn't finish at sign-up, quietly finish it now.
+      if (p && !Object.keys(p.tags ?? {}).length && (p.struggles.length || p.about)) {
+        profileTags().then((t) => { const cur = getState().profile; if (cur) setState({ profile: { ...cur, tags: t.tags } }); }).catch(() => {});
+      }
+    }).catch((e) => setLoadErr(e?.message ?? "Couldn't connect"));
     loadSavedKeys();
   }, [session?.user.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -90,10 +101,11 @@ export default function App() {
     go: (p) => { setReading(null); if (p === "library") { setPage(null); setTab("read"); } else setPage(p); },
   };
 
+  if (loadErr) return <div className="splash"><img src="apple-touch-icon.png" alt="" className="app-icon" /><p>Couldn't connect.</p><p className="muted small">{loadErr}</p><button className="btn primary" onClick={() => location.reload()}>Try again</button></div>;
   if (session === undefined || (session && !profileLoaded)) return <Splash />;
   if (!session) return <Login />;
   if (!profile) return <ProfileForm onDone={() => setTab("reels")} />;
-  if (page === "profile") return <ProfileForm existing={profile} onDone={() => setPage("me")} />;
+  if (page === "profile") return <ProfileForm existing={profile} onDone={() => setPage("me")} onCancel={() => setPage("me")} />;
   if (!all.length) return <Splash />;
 
   const v = reading != null ? all.find((x) => x.id === reading) : undefined;
@@ -134,6 +146,15 @@ export default function App() {
         </div>
       )}
       {sending && <SendSheet reel={sending} onClose={() => setSending(null)} />}
+      {shareReady && (
+        <div className="sheet-bg" onClick={() => setShareReady(null)}>
+          <div className="sheet center" onClick={(e) => e.stopPropagation()}>
+            <div className="grab" /><h3>Your story card is ready ✨</h3>
+            <img className="story-prev" src={URL.createObjectURL(shareReady.file)} alt="Story card" />
+            <button className="btn primary wide" onClick={async () => { try { await navigator.share({ files: [shareReady.file], text: shareReady.text }); } catch { /* cancelled */ } setShareReady(null); }}>Share</button>
+          </div>
+        </div>
+      )}
       {celebrate && (
         <div className="celebrate" onClick={() => setCelebrate(false)}>
           <div className="cel-flame">🔥</div>

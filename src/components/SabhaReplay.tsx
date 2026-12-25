@@ -10,14 +10,16 @@ export default function SabhaReplay({ id, lang }: { id: number; lang: Lang }) {
   const [err, setErr] = useState("");
   const [shown, setShown] = useState(1);
   const [auto, setAuto] = useState(true);
+  const [tries, setTries] = useState(0);
   const end = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const key = `amrut:replay:${id}:${lang}`;
     const c = localStorage.getItem(key);
     if (c) { setData(JSON.parse(c)); return; }
+    setErr("");
     fetchReplay(id, lang).then((d) => { try { localStorage.setItem(key, JSON.stringify(d)); } catch { /* full */ } setData(d); }).catch((e) => setErr(e.message));
-  }, [id, lang]);
+  }, [id, lang, tries]);
 
   useEffect(() => {
     if (!data || !auto || shown >= data.messages.length) return;
@@ -28,7 +30,7 @@ export default function SabhaReplay({ id, lang }: { id: number; lang: Lang }) {
 
   useEffect(() => { if (shown > 1) end.current?.scrollIntoView({ behavior: "smooth", block: "end" }); }, [shown]);
 
-  if (err) return <p className="muted small">Couldn't load the Sabha Replay: {err}</p>;
+  if (err) return <div className="replay"><p className="muted small">Couldn't load the Sabha Replay ({err}). Long discourses can take a minute the first time.</p><button className="btn sm" onClick={() => setTries((n) => n + 1)}>Try again</button></div>;
   if (!data) return <div className="replay"><p className="muted small">Setting up the sabha… (first time takes ~30s)</p><div className="shimmer" /><div className="shimmer" /><div className="shimmer" /></div>;
 
   const done = shown >= data.messages.length;

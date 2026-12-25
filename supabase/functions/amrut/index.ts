@@ -81,6 +81,10 @@ const str = { type: "string" };
 async function userId(req: Request): Promise<string | null> {
   const token = req.headers.get("authorization")?.replace(/^Bearer\s+/i, "");
   if (!token) return null;
+  try { // skip the network lookup for the public anon key
+    const claims = JSON.parse(atob(token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/")));
+    if (claims.role !== "authenticated") return null;
+  } catch { return null; }
   const { data } = await db.auth.getUser(token);
   return data.user?.id ?? null;
 }
@@ -248,17 +252,29 @@ async function indexBatch(req: Request, body: { ids?: number[]; missing?: boolea
 async function profileTags(req: Request) {
   const uid = await userId(req);
   if (!uid) throw new Error("sign in first");
+  return tagProfile(uid);
+}
+async function tagProfile(uid: string) {
   const { data: p } = await db.from("profiles").select("*").eq("id", uid).single();
   if (!p) throw new Error("no profile");
   const out = await claudeJson<{ themes: Record<string, number> }>(
     `Map this young person's profile to life themes so an app can recommend Vachanamrut teachings. Score each theme 0-3 by how much it matters to them right now (3 = what they are struggling with most). Be thoughtful: "IT engineer, H-1B lottery" means visa_immigration 3, future_uncertainty 3, anxiety_fear 2, career_work 2.`,
     JSON.stringify({ role: p.role, life_stage: p.life_stage, age_range: p.age_range, struggles: p.struggles, goals: p.goals, about: p.about }),
     S({ themes: THEME_SCHEMA }),
-    800, FAST_MODEL,
+    4000, FAST_MODEL,
   );
   const tags = Object.fromEntries(Object.entries(out.themes).filter(([, w]) => w > 0));
   await db.from("profiles").update({ tags, updated_at: new Date().toISOString() }).eq("id", uid);
   return { tags };
+}
+
+async function retagAll(req: Request) {
+  const { data: cfg } = await db.from("admin_config").select("v").eq("k", "admin_key").single();
+  if (!cfg?.v || req.headers.get("x-admin-key") !== cfg.v) throw new Error("forbidden");
+  const { data } = await db.from("profiles").select("id, tags").limit(500);
+  const todo = (data ?? []).filter((r: { tags: Record<string, number> }) => !Object.keys(r.tags ?? {}).length).slice(0, 20);
+  const res = await Promise.allSettled(todo.map((r: { id: string }) => tagProfile(r.id)));
+  return { done: res.filter((r) => r.status === "fulfilled").length, failed: res.filter((r) => r.status === "rejected").map((r) => String((r as PromiseRejectedResult).reason)) };
 }
 
 // ---------- Sabha Replay: the discourse as a group chat (cached) ----------
@@ -294,6 +310,7 @@ Deno.serve(async (req) => {
       return json(await ask(body));
     }
     if (body.action === "index_batch") return json(await indexBatch(req, body));
+    if (body.action === "retag_all") return json(await retagAll(req));
     if (body.action === "profile_tags") {
       if (!(await rateLimit(req, "tags", 20))) return json({ error: "Too many profile updates today" }, 429);
       return json(await profileTags(req));

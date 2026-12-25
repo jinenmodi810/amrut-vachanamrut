@@ -19,7 +19,14 @@ export default function Login() {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   const [agree, setAgree] = useState(false);
-  const phone = `${cc}${num.replace(/\D/g, "")}`;
+  const phone = (() => {
+    const raw = num.trim();
+    if (raw.startsWith("+")) return `+${raw.replace(/\D/g, "")}`; // full international number typed
+    let d = raw.replace(/\D/g, "");
+    if (cc === "+1" && d.length === 11 && d.startsWith("1")) d = d.slice(1);
+    if (cc === "+91" && d.length === 11 && d.startsWith("0")) d = d.slice(1);
+    return `${cc}${d}`;
+  })();
   const [h, setH] = useState(0);
   useEffect(() => { const t = setInterval(() => setH((x) => (x + 1) % HOOKS.length), 3200); return () => clearInterval(t); }, []);
 

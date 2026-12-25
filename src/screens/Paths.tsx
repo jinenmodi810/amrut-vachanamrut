@@ -3,6 +3,7 @@ import type { Nav } from "../App";
 import { daily, loadIndex, type Daily } from "../lib/api";
 import { label, type Vachanamrut } from "../lib/data";
 import { award, useStore } from "../lib/store";
+import { confetti } from "../lib/fx";
 import { sb } from "../lib/supabase";
 import { PATHS, pathDays, score, type Index } from "../lib/themes";
 
@@ -48,6 +49,7 @@ export default function Paths({ all, nav, openId, onBack }: { all: Vachanamrut[]
     const { data: u } = await sb.auth.getUser();
     await sb.from("path_progress").upsert({ user_id: u.user!.id, path_id: path.id, days_done: next });
     award(next.length === 7 ? 50 : 15, "path");
+    confetti(next.length === 7 ? 200 : 60);
   };
 
   // ----- one day -----

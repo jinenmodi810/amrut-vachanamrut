@@ -66,12 +66,18 @@ export async function storyImage(r: Reel): Promise<Blob> {
 export async function shareReel(r: Reel): Promise<"shared" | "copied" | "cancelled"> {
   const url = reelLink(r);
   const text = `${r.hook}\n\n“${r.gujarati}”\n${r.translation}\n\n— Vachanamrut, ${r.name}`;
+  let file: File | null = null;
   try {
     const blob = await storyImage(r);
-    const file = new File([blob], `amrut-${r.key}.png`, { type: "image/png" });
+    file = new File([blob], `amrut-${r.key}.png`, { type: "image/png" });
     if (navigator.canShare?.({ files: [file] })) { await navigator.share({ files: [file], text: `${text}\n${url}` }); return "shared"; }
     if (navigator.share) { await navigator.share({ text, url }); return "shared"; }
-  } catch (e) { if ((e as Error).name === "AbortError") return "cancelled"; }
+  } catch (e) {
+    const name = (e as Error).name;
+    if (name === "AbortError") return "cancelled";
+    // iOS Safari: making the image took too long after the tap, so ask for one more tap.
+    if (name === "NotAllowedError" && file) { window.dispatchEvent(new CustomEvent("amrut:share-ready", { detail: { file, text: `${text}\n${url}` } })); return "shared"; }
+  }
   await navigator.clipboard?.writeText(`${text}\n${url}`);
   return "copied";
 }

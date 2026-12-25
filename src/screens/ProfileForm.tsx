@@ -23,7 +23,7 @@ function Chips({ options, value, onChange, multi = true, max = 5 }: { options: s
 }
 
 /** First-run form (and "Edit profile"). Saved to Supabase; AI turns it into theme weights for the feed. */
-export default function ProfileForm({ existing, onDone }: { existing?: Profile | null; onDone: (p: Profile) => void }) {
+export default function ProfileForm({ existing, onDone, onCancel }: { existing?: Profile | null; onDone: (p: Profile) => void; onCancel?: () => void }) {
   const [step, setStep] = useState(0);
   const [name, setName] = useState(existing?.name ?? "");
   const [username, setUsername] = useState(existing?.username ?? "");
@@ -107,7 +107,8 @@ export default function ProfileForm({ existing, onDone }: { existing?: Profile |
 
         {err && <p className="err">{err}</p>}
         <div className="form-nav">
-          {step > 0 && <button className="btn ghost" onClick={() => setStep(step - 1)} disabled={busy}>Back</button>}
+          {step > 0 ? <button className="btn ghost" onClick={() => setStep(step - 1)} disabled={busy}>Back</button>
+            : onCancel && <button className="btn ghost" onClick={onCancel}>Cancel</button>}
           {step < steps - 1
             ? <button className="btn primary" onClick={next}>Next</button>
             : <button className="btn primary" onClick={save} disabled={busy}>{busy ? "Building your feed…" : existing ? "Save" : "Build my feed ✨"}</button>}

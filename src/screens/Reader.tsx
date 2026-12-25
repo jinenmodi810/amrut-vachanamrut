@@ -16,16 +16,18 @@ export default function Reader({ v, all, nav, onBack }: { v: Vachanamrut; all: V
   const [err, setErr] = useState("");
   const [playing, setPlaying] = useState(false);
   const [mode, setMode] = useState<"replay" | "text">("replay");
-  const text = lang === "gu" ? v.text : s.translations[key];
+  const [tr, setTr] = useState<string | null>(() => localStorage.getItem(`amrut:tr:${key}`));
+  useEffect(() => { setTr(localStorage.getItem(`amrut:tr:${key}`)); }, [key]);
+  const text = lang === "gu" ? v.text : tr;
   const isRead = !!s.read[v.id];
   const saved = s.bookmarks.includes(v.id);
   const idx = all.findIndex((x) => x.id === v.id);
 
   useEffect(() => {
-    if (lang === "gu" || s.translations[key] || mode !== "text") return;
+    if (lang === "gu" || localStorage.getItem(`amrut:tr:${key}`) || mode !== "text") return;
     setLoading(true); setErr("");
     translate(v.id, lang)
-      .then((r) => setState((x) => ({ translations: { ...x.translations, [key]: r.text } })))
+      .then((r) => { try { localStorage.setItem(`amrut:tr:${key}`, r.text); } catch { /* full */ } setTr(r.text); })
       .catch((e) => setErr(e.message))
       .finally(() => setLoading(false));
   }, [key, mode]); // eslint-disable-line react-hooks/exhaustive-deps

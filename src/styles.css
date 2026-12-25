@@ -378,3 +378,5 @@ body.kb .screen.chatmode { padding-bottom: 0; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; } }
 .reel .reel-hook span { margin-right: .26em; }
 .reel, .mine, .stories { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.sheet.center { text-align: center; } .story-prev { width: 46%; border-radius: 16px; margin: 6px auto 12px; display: block; box-shadow: 0 10px 30px rgba(0,0,0,.4); }
+.splash .btn { margin-top: 10px; }
