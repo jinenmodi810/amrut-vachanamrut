@@ -112,11 +112,11 @@ export default function Today({ all, nav }: { all: Vachanamrut[]; nav: Nav }) {
   }));
 
   const bubbles = [
-    { k: "today", icon: "sun", label: "Today", ready: true, open: () => { if (card) setStory("today"); else setRetry((n) => n + 1); } },
-    { k: "foryou", icon: "sparkles", label: "For you", ready: forYou.length > 0, open: () => setStory("foryou") },
-    { k: "path", icon: "compass", label: "My path", ready: true, open: () => nav.go(`path:${bestPath.id}`) },
-    { k: "sabha", icon: "chat", label: "Sabha", ready: true, open: () => nav.open(v.id) },
-    { k: "reels", icon: "play", label: "Reels", ready: true, open: () => nav.tab("reels") },
+    { k: "today", icon: "🪔", label: "Today", ready: true, open: () => { if (card) setStory("today"); else setRetry((n) => n + 1); } },
+    { k: "foryou", icon: "🙏", label: "For you", ready: forYou.length > 0, open: () => setStory("foryou") },
+    { k: "path", icon: "🛕", label: "My path", ready: true, open: () => nav.go(`path:${bestPath.id}`) },
+    { k: "sabha", icon: "📿", label: "Sabha", ready: true, open: () => nav.open(v.id) },
+    { k: "reels", icon: "🪷", label: "Reels", ready: true, open: () => nav.tab("reels") },
   ];
   const seen = (k: string) => localStorage.getItem(seenKey(k)) === "1";
   const markSeen = (k: string) => { localStorage.setItem(seenKey(k), "1"); bump((n) => n + 1); };
@@ -130,12 +130,12 @@ export default function Today({ all, nav }: { all: Vachanamrut[]; nav: Nav }) {
   return (
     <div className="pad home">
       <header className="ig-head">
-        <span className="wordmark">Sathi</span>
+        <span className="wordmark"><i>🪔</i>Sathi</span>
         <span className="grow" />
         <button className={`streak-pill ${activeToday ? "lit" : ""}`} aria-label="Your progress" onClick={() => nav.go("me")}><Icon name="flame" size={18} fill className="flame" /><b>{st}</b></button>
         <button className="ig-btn" aria-label="Inbox" onClick={() => nav.go("inbox")}><Icon name="paper" size={24} />{unread > 0 && <i className="dotbadge">{unread}</i>}</button>
       </header>
-      <h1 className="hello">Jay Swaminarayan{p?.name ? `, ${p.name}` : ""}</h1>
+      <h1 className="hello">Jay Swaminarayan 🙏{p?.name ? <span>{p.name}</span> : null}</h1>
       <p className="greet">{new Date().toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" })} · {greet}</p>
 
       {!activeToday && st > 0 && hour >= 17 && (
@@ -146,7 +146,7 @@ export default function Today({ all, nav }: { all: Vachanamrut[]; nav: Nav }) {
         {bubbles.map((b) => (
           <button key={b.k} className={`bubble ${seen(b.k) ? "seen" : ""} ${b.ready ? "" : "wait"}`} disabled={!b.ready}
             onClick={() => { markSeen(b.k); b.open(); }}>
-            <span className="ring"><span className={`in b-${b.k}`}><Icon name={b.icon} size={28} stroke={1.7} /></span></span><small>{b.label}</small>
+            <span className="ring"><span className={`in b-${b.k}`}><span className="b-emoji">{b.icon}</span></span></span><small>{b.label}</small>
           </button>
         ))}
       </div>

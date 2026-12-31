@@ -75,7 +75,7 @@ export default function Me({ all, nav }: { all: Vachanamrut[]; nav: Nav }) {
   };
 
   return (
-    <div className="pad">
+    <div className={`pad me ${panel === "settings" ? "grouped" : ""}`}>
       <header className="ig-head">
         <b className="p-handle">{p?.username ? `@${p.username}` : "Profile"}</b>
         <span className="grow" />

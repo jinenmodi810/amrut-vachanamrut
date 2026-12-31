@@ -57,14 +57,14 @@ export function rankFor(tags: Record<string, number>, index: Index, allIds: numb
 // ---------- Struggle Paths: 7-day guided journeys ----------
 export type Path = { id: string; title: string; emoji: string; blurb: string; themes: Record<string, number>; color: string };
 export const PATHS: Path[] = [
-  { id: "visa", title: "Visa & Future Anxiety", emoji: "🛂", blurb: "H-1B lottery, OPT, job offers — trusting God when the future is unclear.", themes: { visa_immigration: 3, future_uncertainty: 3, anxiety_fear: 2, patience_hardship: 2, faith_doubt: 1 }, color: "ocean" },
-  { id: "exams", title: "Exam Pressure", emoji: "📚", blurb: "Focus, discipline and calm before results.", themes: { studies_exams: 3, laziness_discipline: 2, anxiety_fear: 2, phone_distraction: 1 }, color: "forest" },
-  { id: "anger", title: "Anger at Home", emoji: "🌋", blurb: "When family fights get loud — cooling down the way Maharaj taught.", themes: { anger: 3, family_conflict: 3, forgiveness: 2, ego_pride: 1 }, color: "ember" },
-  { id: "heart", title: "Heartbreak", emoji: "💔", blurb: "Healing attachment and finding your worth beyond one person.", themes: { relationships_heartbreak: 3, detachment: 3, loneliness: 2, self_identity_atma: 2 }, color: "lotus" },
-  { id: "compare", title: "Stop Comparing", emoji: "📱", blurb: "Instagram highlight reels vs your real life — jealousy and contentment.", themes: { jealousy_comparison: 3, gratitude_contentment: 3, ego_pride: 2, phone_distraction: 1 }, color: "sunrise" },
-  { id: "career", title: "Career Crossroads", emoji: "🧭", blurb: "Job hunt, layoffs, choosing a path — doing your duty, leaving the results.", themes: { career_work: 3, purpose_meaning: 2, future_uncertainty: 2, patience_hardship: 2 }, color: "night" },
-  { id: "focus", title: "Phone Detox", emoji: "🔕", blurb: "Taking your mind back from the scroll.", themes: { phone_distraction: 3, desires_temptation: 2, laziness_discipline: 2, devotion_bhakti: 1 }, color: "forest" },
-  { id: "faith", title: "Doubts About Faith", emoji: "🕯️", blurb: "Honest questions — and what Maharaj says about knowing God.", themes: { faith_doubt: 3, devotion_bhakti: 2, good_company_satsang: 2, self_identity_atma: 2 }, color: "night" },
+  { id: "visa", title: "Visa & Future Anxiety", emoji: "🙏", blurb: "H-1B lottery, OPT, job offers — trusting God when the future is unclear.", themes: { visa_immigration: 3, future_uncertainty: 3, anxiety_fear: 2, patience_hardship: 2, faith_doubt: 1 }, color: "ocean" },
+  { id: "exams", title: "Exam Pressure", emoji: "📖", blurb: "Focus, discipline and calm before results.", themes: { studies_exams: 3, laziness_discipline: 2, anxiety_fear: 2, phone_distraction: 1 }, color: "forest" },
+  { id: "anger", title: "Anger at Home", emoji: "🕊️", blurb: "When family fights get loud — cooling down the way Maharaj taught.", themes: { anger: 3, family_conflict: 3, forgiveness: 2, ego_pride: 1 }, color: "ember" },
+  { id: "heart", title: "Heartbreak", emoji: "🪷", blurb: "Healing attachment and finding your worth beyond one person.", themes: { relationships_heartbreak: 3, detachment: 3, loneliness: 2, self_identity_atma: 2 }, color: "lotus" },
+  { id: "compare", title: "Stop Comparing", emoji: "🌸", blurb: "Instagram highlight reels vs your real life — jealousy and contentment.", themes: { jealousy_comparison: 3, gratitude_contentment: 3, ego_pride: 2, phone_distraction: 1 }, color: "sunrise" },
+  { id: "career", title: "Career Crossroads", emoji: "🛕", blurb: "Job hunt, layoffs, choosing a path — doing your duty, leaving the results.", themes: { career_work: 3, purpose_meaning: 2, future_uncertainty: 2, patience_hardship: 2 }, color: "night" },
+  { id: "focus", title: "Phone Detox", emoji: "📿", blurb: "Taking your mind back from the scroll.", themes: { phone_distraction: 3, desires_temptation: 2, laziness_discipline: 2, devotion_bhakti: 1 }, color: "forest" },
+  { id: "faith", title: "Doubts About Faith", emoji: "🪔", blurb: "Honest questions — and what Maharaj says about knowing God.", themes: { faith_doubt: 3, devotion_bhakti: 2, good_company_satsang: 2, self_identity_atma: 2 }, color: "night" },
 ];
 
 export function pathDays(path: Path, index: Index, allIds: number[]): number[] {

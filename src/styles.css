@@ -944,3 +944,80 @@ button:active:not(:disabled) { transform: scale(.97); }
 .pe-ic { width: 66px; height: 66px; margin: 0 auto; border-radius: 50%; border: 2px solid #0a0a0a; display: grid; place-items: center; }
 .tab-av { width: 27px; height: 27px; border-radius: 50%; display: grid; place-items: center; font-size: 13px; font-weight: 700; background: var(--soft); border: 1.5px solid transparent; }
 .tab-av.on { border-color: #0a0a0a; }
+
+/* =====================================================================
+   v4 — iOS native polish. System font, one saffron tint, grouped lists,
+   translucent bars, devotional emoji. Two colours only: saffron + heart red.
+   ===================================================================== */
+:root {
+  --tint: #e8780c; --tint-soft: #fff3e6; --tint-ring: linear-gradient(135deg, #f7b155, #e8780c 55%, #c95f06);
+  --accent: var(--tint); --like: #ff3b30;
+  --text: #000; --muted: rgba(60,60,67,.6); --line: rgba(60,60,67,.16); --soft: #f2f2f7;
+}
+html, body { font-family: -apple-system, "SF Pro Text", system-ui, "Segoe UI", Roboto, sans-serif; -webkit-font-smoothing: antialiased; letter-spacing: -.005em; }
+h1, h2, h3, .hello, .p-handle, .title, .h1 { font-family: -apple-system, "SF Pro Display", system-ui, sans-serif; letter-spacing: -.022em; }
+
+/* header + wordmark */
+.wordmark { font-family: ui-rounded, "SF Pro Rounded", -apple-system, system-ui, sans-serif; font-size: 26px; font-weight: 800; letter-spacing: -.03em; display: inline-flex; align-items: center; gap: 6px; }
+.wordmark i { font-style: normal; font-size: 22px; }
+.hello { font-size: 28px; font-weight: 800; line-height: 1.15; margin-top: 6px; }
+.hello span { display: block; color: var(--tint); }
+.greet { color: var(--muted); font-size: 15px; }
+.streak-pill { background: var(--soft); border: 0; } .streak-pill.lit { background: var(--tint-soft); color: var(--tint); }
+.ig-btn { color: #000; } .ig-btn:active, .post-actions button:active, .tab:active { transform: scale(.9); transition: transform .12s; }
+
+/* stories — one saffron ring, emoji inside */
+.bubble .ring { background: var(--tint-ring); animation: none; }
+.bubble.seen .ring { background: #d1d1d6; }
+.bubble .ring .in { background: #fff; border: 3px solid #fff; }
+.b-emoji { font-size: 30px; line-height: 1; }
+.bubble small { color: #000; font-size: 12px; }
+
+/* posts */
+.rc-av.dark { background: var(--tint-ring); color: #fff; font-weight: 600; }
+.post-media .scene { filter: saturate(.35) sepia(.28) brightness(.78) contrast(1.05); }
+.post-media .reel-shade { background: linear-gradient(180deg, rgba(0,0,0,.35), rgba(0,0,0,.05) 35%, rgba(0,0,0,.05) 55%, rgba(0,0,0,.6)); }
+.pm-text h3 { font-weight: 800; }
+.post-tag { color: var(--tint); font-weight: 600; }
+.post-cap b { font-weight: 650; }
+.post-path { background: #fff; }
+.pp-emoji { background: var(--tint-soft); }
+.pp-go, .send-row .btn, .p-av i { background: var(--tint); }
+.post .scratch .mine { background: #fff; }
+
+/* buttons, chips, inputs — iOS */
+.btn { border-radius: 12px; font-weight: 600; }
+.btn.primary { background: var(--tint); color: #fff; }
+.chip.on, .dot.on, .bar i, .days i.on { background: var(--tint); color: #fff; }
+.chip { background: var(--soft); }
+.seg { background: rgba(118,118,128,.12); border-radius: 9px; } .seg .on { border-radius: 7px; }
+.input, textarea.input { background: rgba(118,118,128,.12); border-radius: 10px; }
+.search-box { background: rgba(118,118,128,.12); border: 0; border-radius: 10px; }
+.link { color: var(--tint); text-decoration: none; }
+.avatar, .cont-ic, .send { background: var(--tint); }
+.vachan, .quote { background: var(--tint-soft); border-left: 3px solid var(--tint); }
+.toast { background: rgba(28,28,30,.94); border-radius: 14px; }
+.ring-prog { background: radial-gradient(closest-side, #fff 80%, transparent 82% 100%), conic-gradient(var(--tint) calc(var(--p) * 1%), #ececec 0); }
+
+/* translucent tab bar */
+.tabbar { background: rgba(255,255,255,.82); -webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px); border-top: .5px solid rgba(60,60,67,.24); }
+.tab { color: #8e8e93; } .tab.on { color: #000; }
+.tab-av { background: var(--tint-soft); color: var(--tint); } .tab-av.on { border-color: #000; }
+
+/* profile */
+.prof-av { background: var(--tint-ring); }
+.prof-av span { background: var(--tint-soft); color: var(--tint); }
+.prof-btns .btn { background: rgba(118,118,128,.12); border-radius: 10px; }
+.hl-ring { border: 1.5px solid #d1d1d6; } .hl-ring span { background: var(--tint-soft); }
+.pe-ic { border-color: #000; }
+
+/* iOS inset-grouped settings */
+.me.grouped { background: #f2f2f7; min-height: 100%; }
+.me.grouped .group, .me.grouped .card { background: #fff; border: 0; border-radius: 12px; }
+.g-ic { background: var(--tint-soft); color: var(--tint); border-radius: 8px; }
+.g-row + .g-row::before { background: rgba(60,60,67,.18); height: .5px; }
+
+/* library + reader */
+.list .row .num, .row .n { background: var(--tint-soft); color: var(--tint); }
+.continue .cont-ic { background: var(--tint); }
+.streak-pill .flame { color: var(--tint); } .continue { border: 0; background: var(--tint-soft); }
