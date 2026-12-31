@@ -1,8 +1,9 @@
 import { createClient, type Session } from "@supabase/supabase-js";
 import { useEffect, useState } from "react";
 
-export const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL as string;
-export const SUPABASE_ANON_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY as string;
+// Public by design (Row Level Security protects the data). .env can override for other projects.
+export const SUPABASE_URL = (import.meta.env.VITE_SUPABASE_URL as string) || "https://lkhkbipqkkvhvheiulaa.supabase.co";
+export const SUPABASE_ANON_KEY = (import.meta.env.VITE_SUPABASE_ANON_KEY as string) || "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImxraGtiaXBxa2t2aHZoZWl1bGFhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTgxMjE0MDQsImV4cCI6MjExMzY5NzQwNH0.ATlr74E9FXYq4AfsAyNd8vAaqPkV-XNZE9AZ_WZcymI";
 
 export const sb = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
   auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false, storageKey: "amrut-auth" },
