@@ -18,9 +18,8 @@ import ReelList from "./screens/ReelList";
 import Paths from "./screens/Paths";
 import Circles from "./screens/Circles";
 import ReelCard from "./components/ReelCard";
-import SendSheet from "./components/SendSheet";
+import ShareSheet from "./components/ShareSheet";
 import { toggleSave } from "./lib/saves";
-import { shareReel } from "./lib/share";
 
 export type Tab = "today" | "reels" | "ask" | "read" | "circles";
 /** Pages that open on top of the tabs. */
@@ -127,7 +126,7 @@ export default function App() {
   const overlay = !!v || !!page;
   return (
     <div className="app">
-      <main className={`screen ${!overlay && tab === "reels" ? "full" : ""} ${!overlay && tab === "ask" ? "chatmode" : ""} ${page === "saved" || page === "inbox" ? "" : ""}`} key={`${reading ?? ""}${page ?? ""}${tab}`}>
+      <main className={`screen ${overlay ? "push" : "fade"} ${!overlay && tab === "reels" ? "full" : ""} ${!overlay && tab === "ask" ? "chatmode" : ""} ${page === "saved" || page === "inbox" ? "" : ""}`} key={`${reading ?? ""}${page ?? ""}${tab}`}>
         {body}
       </main>
       <nav className="tabbar">
@@ -141,12 +140,11 @@ export default function App() {
       {shared && (
         <div className="shared-overlay">
           <div className="reels-top"><button className="pill" onClick={() => setShared(null)}>✕ Close</button><b>Shared with you</b></div>
-          <ReelCard r={shared} saved={savedKeys.includes(shared.key)} height="100dvh" onSave={() => toggleSave(shared)} onSend={() => setSending(shared)}
-            onShare={() => shareReel(shared)} onAsk={() => { setShared(null); nav.askAbout(`Explain this from ${shared.name}: "${shared.gujarati}"`); }}
+          <ReelCard r={shared} saved={savedKeys.includes(shared.key)} height="100dvh" onSave={() => toggleSave(shared)} onShare={() => setSending(shared)} onAsk={() => { setShared(null); nav.askAbout(`Explain this from ${shared.name}: "${shared.gujarati}"`); }}
             onRead={() => { setShared(null); nav.open(shared.id); }} />
         </div>
       )}
-      {sending && <SendSheet reel={sending} onClose={() => setSending(null)} />}
+      {sending && <ShareSheet reel={sending} onClose={() => setSending(null)} />}
       {shareReady && (
         <div className="sheet-bg" onClick={() => setShareReady(null)}>
           <div className="sheet center" onClick={(e) => e.stopPropagation()}>

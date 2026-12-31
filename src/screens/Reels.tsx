@@ -2,13 +2,12 @@ import Icon from "../components/Icon";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Nav } from "../App";
 import ReelCard from "../components/ReelCard";
-import SendSheet from "../components/SendSheet";
+import ShareSheet from "../components/ShareSheet";
 import { loadIndex, reels as fetchReels, type Reel } from "../lib/api";
 import type { Vachanamrut } from "../lib/data";
 import { narrate, stopNarration, unlockAudio } from "../lib/narration";
 import { toggleSave } from "../lib/saves";
 import { ambientOn, toggleAmbient } from "../lib/fx";
-import { shareReel } from "../lib/share";
 import { award, getState, setState, today, useStore } from "../lib/store";
 import { rankFor, topMatch, type Index } from "../lib/themes";
 
@@ -109,11 +108,6 @@ export default function Reels({ all, nav }: { all: Vachanamrut[]; nav: Nav }) {
   }, [active, voice]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const flash = (t: string) => { setToast(t); setTimeout(() => setToast(""), 1800); };
-  const share = async (r: Reel) => {
-    const res = await shareReel(r);
-    if (res === "copied") flash("Link copied ✓");
-    if (res !== "cancelled") award(5, "share");
-  };
 
   return (
     <div className="reels" ref={feed}>
@@ -130,7 +124,7 @@ export default function Reels({ all, nav }: { all: Vachanamrut[]; nav: Nav }) {
       {items.map((r, i) => (
         <ReelCard key={r.key} r={r} index={i} active={i === active} saved={savedKeys.includes(r.key)}
           onSave={() => { if (!savedKeys.includes(r.key)) flash("Saved 🔖"); toggleSave(r); }}
-          onSend={() => setSending(r)} onShare={() => share(r)}
+          onShare={() => setSending(r)}
           onAsk={() => nav.askAbout(`Explain this from ${r.name} and how I can live it: "${r.gujarati}"`)}
           onRead={() => nav.open(r.id)} />
       ))}
@@ -143,7 +137,7 @@ export default function Reels({ all, nav }: { all: Vachanamrut[]; nav: Nav }) {
           </div>
         </section>
       )}
-      {sending && <SendSheet reel={sending} onClose={() => setSending(null)} />}
+      {sending && <ShareSheet reel={sending} onClose={() => setSending(null)} />}
       {toast && <div className="toast">{toast}</div>}
     </div>
   );

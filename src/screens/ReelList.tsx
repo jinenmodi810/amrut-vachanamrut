@@ -2,10 +2,9 @@ import Icon from "../components/Icon";
 import { useEffect, useState } from "react";
 import type { Nav } from "../App";
 import ReelCard from "../components/ReelCard";
-import SendSheet from "../components/SendSheet";
+import ShareSheet from "../components/ShareSheet";
 import type { Reel } from "../lib/api";
 import { toggleSave } from "../lib/saves";
-import { shareReel } from "../lib/share";
 import { useStore } from "../lib/store";
 import { sb } from "../lib/supabase";
 
@@ -40,11 +39,10 @@ export default function ReelList({ kind, nav, onBack }: { kind: "saved" | "inbox
         {items.slice(open).concat(items.slice(0, open)).map((it) => (
           <div key={it.id ?? it.reel.key} className="viewer-item">
             {it.from && <div className="from-banner">📨 From {it.from}{it.note ? ` · “${it.note}”` : ""}</div>}
-            <ReelCard r={it.reel} saved={savedKeys.includes(it.reel.key)} onSave={() => toggleSave(it.reel)} onSend={() => setSending(it.reel)}
-              onShare={() => shareReel(it.reel)} onAsk={() => nav.askAbout(`Explain this from ${it.reel.name}: "${it.reel.gujarati}"`)} onRead={() => nav.open(it.reel.id)} />
+            <ReelCard r={it.reel} saved={savedKeys.includes(it.reel.key)} onSave={() => toggleSave(it.reel)} onShare={() => setSending(it.reel)} onAsk={() => nav.askAbout(`Explain this from ${it.reel.name}: "${it.reel.gujarati}"`)} onRead={() => nav.open(it.reel.id)} />
           </div>
         ))}
-        {sending && <SendSheet reel={sending} onClose={() => setSending(null)} />}
+        {sending && <ShareSheet reel={sending} onClose={() => setSending(null)} />}
       </div>
     );
   }

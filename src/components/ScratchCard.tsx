@@ -15,10 +15,10 @@ export default function ScratchCard({ children, revealed, onReveal, label = "Scr
     const ctx = c.getContext("2d")!;
     ctx.scale(d, d);
     const g = ctx.createLinearGradient(0, 0, r.width, r.height);
-    g.addColorStop(0, "#f7c873"); g.addColorStop(0.35, "#fff1c1"); g.addColorStop(0.55, "#e9a94b"); g.addColorStop(1, "#c9782a");
+    g.addColorStop(0, "#d9d9d9"); g.addColorStop(0.35, "#f7f7f7"); g.addColorStop(0.55, "#c9c9c9"); g.addColorStop(1, "#a8a8a8");
     ctx.fillStyle = g; ctx.fillRect(0, 0, r.width, r.height);
     for (let k = 0; k < 260; k++) { ctx.fillStyle = `rgba(255,255,255,${Math.random() * 0.35})`; ctx.fillRect(Math.random() * r.width, Math.random() * r.height, 1.5, 1.5); }
-    ctx.fillStyle = "rgba(90,40,10,.85)"; ctx.textAlign = "center";
+    ctx.fillStyle = "rgba(20,20,20,.85)"; ctx.textAlign = "center";
     ctx.font = "34px -apple-system, sans-serif"; ctx.fillText("🪔", r.width / 2, r.height / 2 - 14);
     ctx.font = "700 16px -apple-system, sans-serif"; ctx.fillText(label, r.width / 2, r.height / 2 + 22);
     ctx.font = "13px -apple-system, sans-serif"; ctx.fillText("chosen for what you're going through", r.width / 2, r.height / 2 + 44);

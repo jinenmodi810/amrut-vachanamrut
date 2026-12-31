@@ -129,15 +129,14 @@ export default function Today({ all, nav }: { all: Vachanamrut[]; nav: Nav }) {
 
   return (
     <div className="pad home">
-      <header className="home-head">
-        <div className="hh-row">
-          <p className="kicker">{new Date().toLocaleDateString(undefined, { weekday: "long", month: "short", day: "numeric" })}</p>
-          <button className="icon-btn" aria-label="Inbox" onClick={() => nav.go("inbox")}><Icon name="inbox" />{unread > 0 && <i className="dotbadge">{unread}</i>}</button>
-          <button className={`streak-pill ${activeToday ? "lit" : ""}`} aria-label="Your progress" onClick={() => nav.go("me")}><Icon name="flame" size={17} fill className="flame" /><b>{st}</b></button>
-        </div>
-        <h1 className="title">Jay Swaminarayan{p?.name ? <span className="tname">, {p.name}</span> : null}</h1>
-        <p className="greet">{greet} 🙏</p>
+      <header className="ig-head">
+        <span className="wordmark">Sathi</span>
+        <span className="grow" />
+        <button className={`streak-pill ${activeToday ? "lit" : ""}`} aria-label="Your progress" onClick={() => nav.go("me")}><Icon name="flame" size={18} fill className="flame" /><b>{st}</b></button>
+        <button className="ig-btn" aria-label="Inbox" onClick={() => nav.go("inbox")}><Icon name="paper" size={24} />{unread > 0 && <i className="dotbadge">{unread}</i>}</button>
       </header>
+      <h1 className="hello">Jay Swaminarayan{p?.name ? `, ${p.name}` : ""}</h1>
+      <p className="greet">{new Date().toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" })} · {greet}</p>
 
       {!activeToday && st > 0 && hour >= 17 && (
         <button className="card risk" onClick={() => nav.tab("reels")}>⏳ <b>Your {st}-day streak ends at midnight.</b> Watch one reel to keep it alive →</button>
