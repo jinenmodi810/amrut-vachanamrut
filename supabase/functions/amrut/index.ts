@@ -1,4 +1,4 @@
-// Amrut backend: ask, translate, daily, reels, replay, profile_tags, index_batch (admin).
+// Amrut backend: ask, lesson, lesson_list, learn_batch (admin), translate, daily, reels, replay, profile_tags, index_batch (admin).
 // The Claude API key lives only here (secret ANTHROPIC_API_KEY), never in the app.
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
@@ -332,6 +332,72 @@ takeaway: one sentence, the core teaching.`,
   return out;
 }
 
+
+// ---------- Learn: one lesson per Vachanamrut, made once, cached for everyone ----------
+const LESSON_SCHEMA = S({
+  emoji: str, kid_title: str, big_idea: str,
+  setting: S({ place: str, when: str, scene: str }),
+  question: S({ asker: str, question: str }),
+  story: { type: "array", items: S({ emoji: str, text: str }) },
+  teachings: { type: "array", items: S({ emoji: str, title: str, simple: str, deeper: str }) },
+  example: str,
+  gujarati: str, translation: str,
+  memory: S({ keyword: str, rhyme: str }),
+  words: { type: "array", items: S({ word: str, meaning: str }) },
+  quiz: { type: "array", items: S({ q: str, options: { type: "array", items: str }, answer: { type: "integer", enum: [0, 1, 2, 3] }, why: str }) },
+  try_today: str,
+});
+type Lesson = { gujarati: string; translation: string; quiz: { options: string[]; answer: number }[]; [k: string]: unknown };
+const norm = (t: string) => t.replace(/[\s"“”'‘’.,;:!?()\-–—]/g, "");
+
+async function lessonFor(id: number, lang: string) {
+  const v = byId.get(id);
+  if (!v) throw new Error("bad request");
+  const { data } = await db.from("lessons").select("data").eq("vid", id).eq("lang", lang).maybeSingle();
+  if (data) return data.data;
+  const out = await claudeJson<Lesson>(
+    `You are a gentle, joyful satsang teacher making a lesson on ONE Vachanamrut of Bhagwan Swaminarayan for a learning app used by children (age 7+) and school/college students. Write in ${LANG[lang]}.
+FAITHFULNESS IS THE TOP RULE — this is sacred scripture:
+- Every teaching, question, answer and detail must come from the discourse given. Never invent stories, people, miracles or teachings. If something is not in the text, leave it out.
+- Refer to Bhagwan Swaminarayan respectfully as "Shriji Maharaj" or "Maharaj". Use correct satsang words (sabha, sant, haribhakta, satsang, murti, bhakti, maya, atma, Paramatma, Akshardham) and explain them simply.
+- Simplify the wording, never the meaning. Respectful and warm; no slang, no jokes about Maharaj or sants.
+Fields:
+emoji: one emoji for the main teaching. kid_title: a friendly title, max 6 words. big_idea: the whole Vachanamrut in one sentence a 9-year-old understands.
+setting: place, when (the date as given in the text, e.g. "Magshar sud 4, Samvat 1876"), scene (1-2 sentences: where Maharaj sat, what He wore, who was there — only what the text says).
+question: asker = who asked (e.g. "Muktanand Swami"), question = what was asked, simply. If Maharaj spoke on His own, asker = "Shriji Maharaj" and question = what He began talking about.
+story: 4-6 short steps retelling the discourse IN ORDER, each 1-2 sentences, simple enough to read aloud to a child, with one emoji each.
+teachings: the 3 most important teachings (or fewer if the discourse is short). simple: 1-2 sentences for kids. deeper: 2-4 sentences for older students with the real detail and reasoning Maharaj gives.
+example: one modern example of living this teaching (school, friends, siblings, sports, phones). It is clearly an everyday example, not part of the scripture.
+gujarati: one short, important line (max ~20 words) copied EXACTLY character-for-character from the text. translation: its meaning.
+memory: keyword = 1-3 words to remember this Vachanamrut forever; rhyme = a short 2-line rhyme in English capturing the main teaching, the two lines separated by a newline.
+words: 2-4 satsang words from this discourse with simple meanings.
+quiz: 4 multiple-choice questions, each with exactly 4 options and one correct answer (answer = index 0-3, vary its position). Mix: who asked, what Maharaj taught, the meaning of the line, applying it. All 4 options must be similar in length and style so the answer can't be guessed from length; wrong options must be plausible but clearly wrong from the text. why = one sentence explaining the right answer from the text.
+try_today: one small, kind action a child can do today.`,
+    `${v.section} ${v.number} — ${v.title} — ${v.date}\n\n${v.text}`,
+    LESSON_SCHEMA, 6000,
+  );
+  // Safety checks: the quoted line must really be in the text; quiz must be well-formed.
+  if (!norm(v.text).includes(norm(out.gujarati))) { out.gujarati = ""; out.translation = ""; }
+  out.quiz = (out.quiz ?? []).filter((q) => q.options?.length === 4 && q.answer >= 0 && q.answer < 4).slice(0, 4);
+  if (!out.quiz.length) throw new Error("lesson quiz invalid");
+  await db.from("lessons").upsert({ vid: id, lang, data: out });
+  return out;
+}
+async function lessonList(lang: string) {
+  const { data } = await db.from("lessons").select("vid, emoji:data->>emoji, title:data->>kid_title").eq("lang", lang);
+  return { lessons: data ?? [] };
+}
+async function learnBatch(req: Request, body: { n?: number; lang?: string }) {
+  const { data: cfg } = await db.from("admin_config").select("v").eq("k", "admin_key").single();
+  if (!cfg?.v || req.headers.get("x-admin-key") !== cfg.v) throw new Error("forbidden");
+  const lang = body.lang && LANG[body.lang] ? body.lang : "en";
+  const { data } = await db.from("lessons").select("vid").eq("lang", lang);
+  const have = new Set((data ?? []).map((r: { vid: number }) => r.vid));
+  const ids = VACH.map((v) => v.id).filter((i) => !have.has(i)).slice(0, Math.min(body.n ?? 4, 6));
+  const res = await Promise.allSettled(ids.map((i) => lessonFor(i, lang)));
+  return { remaining: VACH.length - have.size - res.filter((r) => r.status === "fulfilled").length, done: ids.length, failed: res.filter((r) => r.status === "rejected").map((r) => String((r as PromiseRejectedResult).reason)).slice(0, 3) };
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   try {
@@ -341,6 +407,8 @@ Deno.serve(async (req) => {
       return json(await ask(body));
     }
     if (body.action === "index_batch") return json(await indexBatch(req, body));
+    if (body.action === "learn_batch") return json(await learnBatch(req, body));
+    if (body.action === "lesson_list") return json(await lessonList(body.lang && LANG[body.lang] ? body.lang : "en"));
     if (body.action === "retag_all") return json(await retagAll(req));
     if (body.action === "profile_tags") {
       if (!(await rateLimit(req, "tags", 20))) return json({ error: "Too many profile updates today" }, 429);
@@ -348,6 +416,7 @@ Deno.serve(async (req) => {
     }
     // Generation actions are cached for everyone, but cap per-user calls to stop abuse.
     if (!(await rateLimit(req, "gen", 300))) return json({ error: "You've hit today's limit. Come back tomorrow 🙏" }, 429);
+    if (body.action === "lesson") return json(await lessonFor(Number(body.id), body.lang && LANG[body.lang] ? body.lang : "en"));
     if (body.action === "replay") return json(await replay(body));
     if (body.action === "narrate") return json(await narrate(body));
     if (body.action === "translate") return json(await translate(body));

@@ -10,7 +10,7 @@ function overlayCanvas(): [HTMLCanvasElement, CanvasRenderingContext2D] {
   return [c, ctx];
 }
 
-const COLORS = ["#ff8a2a", "#ff4f8b", "#ffc861", "#ffffff", "#c084fc"];
+const COLORS = ["#e8780c", "#f7b155", "#ffd98a", "#ffffff", "#c95f06"];
 
 /** Confetti from the top-center (streaks, reveals, path complete). */
 export function confetti(n = 120) {
@@ -72,4 +72,20 @@ export function toggleAmbient(): boolean {
     },
   };
   return true;
+}
+
+let actx: AudioContext | null = null;
+/** Soft bell for right answers, low tone for wrong ones. */
+export function chime(ok: boolean) {
+  try {
+    actx ??= new (window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext)();
+    const notes = ok ? [880, 1320] : [220];
+    notes.forEach((f, i) => {
+      const o = actx!.createOscillator(), g = actx!.createGain(), t = actx!.currentTime + i * 0.09;
+      o.type = ok ? "sine" : "triangle"; o.frequency.value = f;
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(ok ? 0.18 : 0.12, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + (ok ? 0.7 : 0.35));
+      o.connect(g).connect(actx!.destination); o.start(t); o.stop(t + 0.8);
+    });
+  } catch { /* no audio */ }
+  if ("vibrate" in navigator) navigator.vibrate(ok ? 12 : [20, 40, 20]);
 }

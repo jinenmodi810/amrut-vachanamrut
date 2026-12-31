@@ -62,3 +62,32 @@ export async function reelByKey(key: string, lang: Lang, names: (id: number) => 
   const fresh = (await reels([vid], lang)).reels.find((r) => r.key === key);
   return fresh ?? null;
 }
+
+export type Lesson = {
+  emoji: string; kid_title: string; big_idea: string;
+  setting: { place: string; when: string; scene: string };
+  question: { asker: string; question: string };
+  story: { emoji: string; text: string }[];
+  teachings: { emoji: string; title: string; simple: string; deeper: string }[];
+  example: string; gujarati: string; translation: string;
+  memory: { keyword: string; rhyme: string };
+  words: { word: string; meaning: string }[];
+  quiz: { q: string; options: string[]; answer: number; why: string }[];
+  try_today: string;
+};
+/** One lesson per Vachanamrut. Made once on the server, then kept on the phone. */
+export async function lesson(id: number, lang: Lang): Promise<Lesson> {
+  const k = `amrut:lesson:${id}:${lang}`;
+  try { const c = localStorage.getItem(k); if (c) return JSON.parse(c); } catch { /* ignore */ }
+  const out = await call<Lesson>({ action: "lesson", id, lang });
+  try { localStorage.setItem(k, JSON.stringify(out)); } catch { /* full */ }
+  return out;
+}
+export const cachedLesson = (id: number, lang: Lang): Lesson | null => { try { return JSON.parse(localStorage.getItem(`amrut:lesson:${id}:${lang}`) || "null"); } catch { return null; } };
+let listCache: Promise<Record<number, { emoji: string; title: string }>> | null = null;
+export function lessonList(lang: Lang) {
+  listCache ??= call<{ lessons: { vid: number; emoji: string; title: string }[] }>({ action: "lesson_list", lang })
+    .then((r) => Object.fromEntries(r.lessons.map((l) => [l.vid, { emoji: l.emoji, title: l.title }])))
+    .catch(() => { listCache = null; return {}; });
+  return listCache;
+}

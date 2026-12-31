@@ -39,6 +39,7 @@ export type State = {
   onboarded: boolean;
   profile: Profile | null;
   savedKeys: string[];
+  learned: Record<number, { stars: number; day: string }>; // lessons finished
 };
 
 const KEY = "amrut:v1";
@@ -66,6 +67,7 @@ const initial: State = {
   onboarded: false,
   profile: null,
   savedKeys: [],
+  learned: {},
 };
 
 let state: State = (() => {
@@ -92,7 +94,7 @@ export function setState(patch: Partial<State> | ((s: State) => Partial<State>))
   const raw = JSON.stringify(state);
   try { localStorage.setItem(KEY, raw); } catch {
     // storage full: drop disposable caches and retry once
-    for (const k of Object.keys(localStorage)) if (/^amrut:(reels|daily|replay|tr):/.test(k)) localStorage.removeItem(k);
+    for (const k of Object.keys(localStorage)) if (/^amrut:(reels|daily|replay|tr|lesson):/.test(k)) localStorage.removeItem(k);
     try { localStorage.setItem(KEY, raw); } catch { /* give up quietly */ }
   }
   if (Capacitor.isNativePlatform()) Preferences.set({ key: KEY, value: raw });

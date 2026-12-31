@@ -7,6 +7,8 @@ import { loadSavedKeys } from "./lib/saves";
 import { profileTags, reelByKey, type Reel } from "./lib/api";
 import Today from "./screens/Today";
 import Library from "./screens/Library";
+import Learn from "./screens/Learn";
+import Lesson from "./screens/Lesson";
 import Reader from "./screens/Reader";
 import Ask from "./screens/Ask";
 import Life from "./screens/Life";
@@ -21,14 +23,14 @@ import ReelCard from "./components/ReelCard";
 import ShareSheet from "./components/ShareSheet";
 import { toggleSave } from "./lib/saves";
 
-export type Tab = "today" | "read" | "ask" | "reels" | "me";
+export type Tab = "today" | "learn" | "ask" | "reels" | "me";
 /** Pages that open on top of the tabs. */
-export type Page = "me" | "saved" | "inbox" | "life" | "paths" | "profile" | "library" | "circles" | `path:${string}`;
+export type Page = "me" | "saved" | "inbox" | "life" | "paths" | "profile" | "library" | "circles" | `path:${string}` | `lesson:${number}`;
 export type Nav = { tab: (t: Tab) => void; open: (id: number) => void; askAbout: (q: string) => void; go: (p: Page) => void };
 
 const TABS: { id: Tab; icon: string; label: string }[] = [
   { id: "today", icon: "home", label: "Home" },
-  { id: "read", icon: "search", label: "Search" },
+  { id: "learn", icon: "book", label: "Learn" },
   { id: "ask", icon: "sparkles", label: "Ask" },
   { id: "reels", icon: "reels", label: "Reels" },
   { id: "me", icon: "me", label: "Profile" },
@@ -99,7 +101,7 @@ export default function App() {
     tab: (t) => { setReading(null); setPage(null); setTab(t); },
     open: (id) => setReading(id),
     askAbout: (q) => { setDraft(q); setReading(null); setPage(null); setTab("ask"); },
-    go: (p) => { setReading(null); if (p === "library") { setPage(null); setTab("read"); } else if (p === "me") { setPage(null); setTab("me"); } else setPage(p); },
+    go: (p) => { setReading(null); if (p === "me") { setPage(null); setTab("me"); } else setPage(p); },
   };
 
   if (loadErr) return <div className="splash"><img src="apple-touch-icon.png" alt="" className="app-icon" /><p>Couldn't connect.</p><p className="muted small">{loadErr}</p><button className="btn primary" onClick={() => location.reload()}>Try again</button></div>;
@@ -109,6 +111,12 @@ export default function App() {
   if (page === "profile") return <ProfileForm existing={profile} onDone={() => setPage("me")} onCancel={() => setPage("me")} />;
   if (!all.length) return <Splash />;
 
+  if (page?.startsWith("lesson:")) {
+    const lid = Number(page.slice(7));
+    const lv = all.find((x) => x.id === lid);
+    const nx = all[all.findIndex((x) => x.id === lid) + 1];
+    if (lv) return <Lesson key={lid} v={lv} next={nx} onClose={() => setPage(null)} onNext={() => nx && setPage(`lesson:${nx.id}`)} onRead={() => { setPage(null); setReading(lid); }} />;
+  }
   const v = reading != null ? all.find((x) => x.id === reading) : undefined;
   const back = () => setPage(null);
   let body;
@@ -116,12 +124,13 @@ export default function App() {
   else if (page === "circles") body = <><div className="pad backbar"><button className="icon" onClick={back}><Icon name="back" /></button></div><Circles all={all} nav={nav} /></>;
   else if (page === "saved" || page === "inbox") body = <ReelList kind={page} nav={nav} onBack={back} />;
   else if (page === "life") body = <><div className="pad backbar"><button className="icon" onClick={back}><Icon name="back" /></button></div><Life nav={nav} /></>;
+  else if (page === "library") body = <><div className="pad backbar"><button className="icon" onClick={back}><Icon name="back" /></button></div><Library all={all} nav={nav} /></>;
   else if (page === "paths") body = <Paths all={all} nav={nav} onBack={back} />;
   else if (page?.startsWith("path:")) body = <Paths all={all} nav={nav} openId={page.slice(5)} onBack={back} />;
   else if (tab === "today") body = <Today all={all} nav={nav} />;
   else if (tab === "reels") body = <Reels all={all} nav={nav} />;
   else if (tab === "ask") body = <Ask nav={nav} draft={draft} clearDraft={() => setDraft("")} />;
-  else if (tab === "read") body = <Library all={all} nav={nav} />;
+  else if (tab === "learn") body = <Learn all={all} nav={nav} openLesson={(id) => setPage(`lesson:${id}`)} />;
   else body = <Me all={all} nav={nav} />;
 
   const overlay = !!v || !!page;

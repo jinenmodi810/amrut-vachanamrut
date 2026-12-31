@@ -185,6 +185,7 @@ export default function Today({ all, nav }: { all: Vachanamrut[]; nav: Nav }) {
       </ScratchCard>
       )}
       </article>
+      <button className="lr-home" onClick={() => nav.tab("learn")}><span className="pp-emoji">📖</span><span className="grow"><b>Learn the Vachanamrut</b><small>{Object.keys(s.learned).length} of {all.length} lessons · story, rhyme & quiz</small></span><span className="pp-go">{Object.keys(s.learned).length ? "Continue" : "Start"}</span></button>
       <Feed all={all} nav={nav} skip={mine?.id} />
       {story === "today" && todaySlides.length > 0 && <Stories title={`Today · ${label(v)}`} slides={todaySlides} onClose={() => setStory(null)} onDone={() => award(5, "story")} />}
       {story === "foryou" && foryouSlides.length > 0 && <Stories title="For you" slides={foryouSlides} onClose={() => setStory(null)} onDone={() => award(5, "story")} />}
