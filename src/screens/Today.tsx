@@ -123,7 +123,7 @@ export default function Today({ all, nav }: { all: Vachanamrut[]; nav: Nav }) {
 
   const hour = new Date().getHours();
   const greet = hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
-  const isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent);
+  const isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent) && !("Capacitor" in window && (window as unknown as { Capacitor: { isNativePlatform: () => boolean } }).Capacitor.isNativePlatform());
   const standalone = (navigator as unknown as { standalone?: boolean }).standalone || matchMedia("(display-mode: standalone)").matches;
   const [hideInstall, setHideInstall] = useState(() => localStorage.getItem("amrut:install-hint") === "no");
 

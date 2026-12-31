@@ -24,4 +24,3 @@ dist-ssr
 *.sw?
 .env
 ios/App/Pods
-ios/App/App/public

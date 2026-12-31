@@ -24,19 +24,25 @@ npm run dev
 ## One-time backend setup
 In Supabase → project **amrut-vachanamrut** → Edge Functions → Secrets, add `ANTHROPIC_API_KEY` (from console.anthropic.com). Optional: `CLAUDE_MODEL`, `DAILY_ASK_LIMIT` (default 40 questions/day per user).
 
-## Build the iOS app (needs a Mac with Xcode)
-```bash
-npm run build
-npx cap add ios        # first time only
-npx cap sync ios
-npx cap open ios       # opens Xcode
-```
-In Xcode: set your Team (Apple Developer account, $99/yr), and add to `Info.plist`:
-- `NSMicrophoneUsageDescription` – "Amrut listens when you tap the mic so you can ask by voice."
-- `NSSpeechRecognitionUsageDescription` – "Amrut turns your voice into text to answer your question."
+## Run the iPhone app (Mac with Xcode 16+)
+The Xcode project is in `ios/` and uses Swift Package Manager (no CocoaPods).
 
-Then Product → Archive → Distribute → App Store Connect → TestFlight → App Store review.
-No Mac? Cloud builders such as Codemagic or Ionic Appflow can build and upload the Capacitor iOS project.
+```bash
+git clone https://github.com/jinenmodi810/amrut-vachanamrut.git
+cd amrut-vachanamrut
+npm install              # fetches the native plugins Xcode needs
+open ios/App/App.xcodeproj
+```
+In Xcode: pick your iPhone (plug it in, or use a Simulator) → **Signing & Capabilities** → Team: your Apple ID → press ▶ Run.
+A free Apple ID can run it on your own phone for 7 days; TestFlight / App Store needs the $99/yr Apple Developer Program.
+
+After changing the web code: `npm run build && npx cap sync ios` (Capacitor CLI needs Node 24+).
+
+### App Store checklist
+- App name: **Vachanamrut Sathi** · bundle ID `com.jinenmodi.vachanamrutsathi`
+- Privacy policy URL: https://jinenmodi810.github.io/amrut-vachanamrut/privacy.html
+- In-app account deletion: Me → Delete my account ✓ · microphone/speech permission texts ✓ · no encryption export ✓
+- Screenshots: 6.9" and 6.5" iPhone
 
 ## Disclaimer shown in the app
 English/Hindi are AI translations; answers are AI explanations of the Vachanamrut, not the words of a sant. Not affiliated with BAPS or any sanstha.

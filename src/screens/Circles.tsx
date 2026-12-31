@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import type { Nav } from "../App";
 import { label, type Vachanamrut } from "../lib/data";
 import { sb, errText } from "../lib/supabase";
+import { inviteLink } from "../lib/share";
 
 type Circle = { id: string; name: string; mandir: string | null; code: string; weekly_vid: number | null; created_by: string };
 type Row = { user_id: string; name: string; username: string | null; week_xp: number; total_xp: number; streak: number; role: string };
@@ -93,7 +94,7 @@ function CircleView({ c, all, nav, onBack }: { c: Circle; all: Vachanamrut[]; na
   const leader = rows?.some((r) => r.user_id === me && r.role === "leader");
   const wv = weekly ? all.find((v) => v.id === weekly) : undefined;
   const invite = async () => {
-    const url = `${location.origin}${location.pathname}?join=${c.code}`;
+    const url = inviteLink(c.code);
     const text = `Join "${c.name}" on Vachanamrut Sathi — we read the Vachanamrut together 🪔\nCode: ${c.code}\n${url}`;
     try { if (navigator.share) await navigator.share({ text }); else { await navigator.clipboard.writeText(text); setMsg("Invite copied ✓"); } } catch { /* cancelled */ }
   };

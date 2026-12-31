@@ -5,7 +5,11 @@ const THEME_COLORS: Record<string, [string, string, string]> = {
   night: ["#2a1b4f", "#140d2b", "#07050f"], lotus: ["#c2417a", "#7c2d74", "#2b0f35"], ember: ["#b4361c", "#6b1d1d", "#1f0a0a"],
 };
 
-export const reelLink = (r: Pick<Reel, "key">) => `${location.origin}${location.pathname}?r=${encodeURIComponent(r.key)}`;
+/** Public web address, so links shared from the iPhone app open for anyone. */
+export const WEB_URL = "https://jinenmodi810.github.io/amrut-vachanamrut/";
+const base = () => (location.protocol.startsWith("http") ? `${location.origin}${location.pathname}` : WEB_URL);
+export const reelLink = (r: Pick<Reel, "key">) => `${base()}?r=${encodeURIComponent(r.key)}`;
+export const inviteLink = (code: string) => `${base()}?join=${encodeURIComponent(code)}`;
 
 function wrap(ctx: CanvasRenderingContext2D, text: string, maxW: number): string[] {
   const words = text.split(/\s+/), lines: string[] = [];
