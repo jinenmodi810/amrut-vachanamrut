@@ -1124,3 +1124,18 @@ h1, h2, h3, .hello, .p-handle, .title, .h1 { font-family: -apple-system, "SF Pro
 .screen, .ls-stage, .post, .lr-node { will-change: transform; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; } }
 .lr-path { gap: 26px; } .lr-play { font-size: 15px; padding-left: 3px; }
+.lr-goal { display: flex; align-items: center; gap: 10px; margin-top: 14px; font-size: 14px; }
+.lr-goal-dots { display: flex; gap: 5px; } .lr-goal-dots i { width: 22px; height: 8px; border-radius: 99px; background: rgba(232,120,12,.18); transition: background .4s; } .lr-goal-dots i.on { background: var(--tint); }
+.lr-goal + .lr-bar { margin-top: 10px; }
+.lr-finish { margin: -4px 4px 14px; font-size: 13.5px; color: var(--muted); }
+.lr-finish b { color: var(--text); }
+.pick3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.pick { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 14px 6px; border-radius: 16px; background: #f2f2f7; border: 2px solid transparent; transition: border-color .2s, background .2s, transform .1s; }
+.pick:active { transform: scale(.97); }
+.pick b { font-size: 26px; font-weight: 800; } .pick span { font-size: 13.5px; font-weight: 600; } .pick small { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+.pick.on { border-color: var(--tint); background: var(--tint-soft); } .pick.on b { color: var(--tint); }
+.modes { display: flex; flex-direction: column; gap: 8px; }
+.mode { display: flex; align-items: center; gap: 12px; padding: 14px; border-radius: 16px; background: #f2f2f7; border: 2px solid transparent; text-align: left; transition: border-color .2s, background .2s; }
+.mode.on { border-color: var(--tint); background: var(--tint-soft); }
+.mode-e { font-size: 30px; } .mode b { display: block; font-size: 16px; } .mode small { color: var(--muted); font-size: 13px; }
+.mode-t { font-size: 12px; font-weight: 700; color: var(--tint); white-space: nowrap; }

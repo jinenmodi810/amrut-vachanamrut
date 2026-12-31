@@ -22,8 +22,8 @@ const THEME_KEYS = [
 const DAILY_LIMIT = Number(Deno.env.get("DAILY_ASK_LIMIT") ?? "40");
 const LANG: Record<string, string> = {
   en: "simple modern English",
-  hi: "Hindi (Devanagari)",
-  gu: "Gujarati",
+  hi: "simple Hindi (Devanagari script)",
+  gu: "simple Gujarati (Gujarati script)",
   hinglish: "Hinglish (Hindi in Roman letters mixed with English, like a Gen Z friend texts)",
 };
 
@@ -369,7 +369,7 @@ story: 4-6 short steps retelling the discourse IN ORDER, each 1-2 sentences, sim
 teachings: the 3 most important teachings (or fewer if the discourse is short). simple: 1-2 sentences for kids. deeper: 2-4 sentences for older students with the real detail and reasoning Maharaj gives.
 example: one modern example of living this teaching (school, friends, siblings, sports, phones). It is clearly an everyday example, not part of the scripture.
 gujarati: one short, important line (max ~20 words) copied EXACTLY character-for-character from the text. translation: its meaning.
-memory: keyword = 1-3 words to remember this Vachanamrut forever; rhyme = a short 2-line rhyme in English capturing the main teaching, the two lines separated by a newline.
+memory: keyword = 1-3 words to remember this Vachanamrut forever; rhyme = a short 2-line rhyme in the lesson's language capturing the main teaching, the two lines separated by a newline.
 words: 2-4 satsang words from this discourse with simple meanings.
 quiz: 4 multiple-choice questions, each with exactly 4 options and one correct answer (answer = index 0-3, vary its position). Mix: who asked, what Maharaj taught, the meaning of the line, applying it. All 4 options must be similar in length and style so the answer can't be guessed from length; wrong options must be plausible but clearly wrong from the text. why = one sentence explaining the right answer from the text.
 try_today: one small, kind action a child can do today.`,

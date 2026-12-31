@@ -40,6 +40,8 @@ export type State = {
   profile: Profile | null;
   savedKeys: string[];
   learned: Record<number, { stars: number; day: string }>; // lessons finished
+  mode: "kids" | "student" | "quick";
+  dailyGoal: number;
 };
 
 const KEY = "amrut:v1";
@@ -68,6 +70,8 @@ const initial: State = {
   profile: null,
   savedKeys: [],
   learned: {},
+  mode: "student",
+  dailyGoal: 3,
 };
 
 let state: State = (() => {

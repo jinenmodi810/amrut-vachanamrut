@@ -7,6 +7,7 @@ import { award, getState, setState, today, useStore } from "../lib/store";
 import { speak, stopSpeaking } from "../lib/device";
 import { chime, confetti } from "../lib/fx";
 import { sb } from "../lib/supabase";
+import { lessonLang, t } from "../lib/i18n";
 
 type Step =
   | { k: "intro" } | { k: "question" } | { k: "story"; i: number } | { k: "teach"; i: number }
@@ -14,7 +15,11 @@ type Step =
 
 /** A Duolingo-style lesson: story → teachings → line → memory hook → quiz → stars. */
 export default function Lesson({ v, next, onClose, onNext, onRead }: { v: Vachanamrut; next?: Vachanamrut; onClose: () => void; onNext: () => void; onRead: () => void }) {
-  const lang = useStore((s) => s.lang);
+  const appLang = useStore((s) => s.lang);
+  const mode = useStore((s) => s.mode);
+  const lang = lessonLang(appLang);
+  const T = t(lang);
+  const quick = mode === "quick";
   const [data, setData] = useState<L | null>(null);
   const [err, setErr] = useState("");
   const [try_, setTry] = useState(0);
@@ -31,20 +36,21 @@ export default function Lesson({ v, next, onClose, onNext, onRead }: { v: Vachan
 
   const steps: Step[] = useMemo(() => {
     if (!data) return [];
-    const s: Step[] = [{ k: "intro" }, { k: "question" }];
-    data.story.forEach((_, n) => s.push({ k: "story", i: n }));
+    const s: Step[] = [{ k: "intro" }];
+    if (!quick) { s.push({ k: "question" }); data.story.forEach((_, n) => s.push({ k: "story", i: n })); }
     data.teachings.forEach((_, n) => s.push({ k: "teach", i: n }));
     if (data.gujarati) s.push({ k: "line" });
-    if (data.words?.length) s.push({ k: "words" });
-    if (data.example) s.push({ k: "example" });
+    if (!quick && data.words?.length) s.push({ k: "words" });
+    if (!quick && data.example) s.push({ k: "example" });
     s.push({ k: "memory" });
-    data.quiz.forEach((_, n) => s.push({ k: "quiz", i: n }));
+    data.quiz.slice(0, quick ? 2 : 4).forEach((_, n) => s.push({ k: "quiz", i: n }));
     s.push({ k: "done" });
     return s;
-  }, [data]);
+  }, [data, quick]);
 
   const step = steps[i];
-  const stars = data ? (right >= data.quiz.length ? 3 : right >= data.quiz.length - 1 ? 2 : 1) : 0;
+  const nq = data ? Math.min(data.quiz.length, quick ? 2 : 4) : 0;
+  const stars = data ? (right >= nq ? 3 : right >= nq - 1 ? 2 : 1) : 0;
 
   const go = (d: 1 | -1) => {
     stopSpeaking(); setDir(d); setDeeper(false); setPick(null);
@@ -63,8 +69,8 @@ export default function Lesson({ v, next, onClose, onNext, onRead }: { v: Vachan
   };
   const read = (t: string) => speak(t, lang);
 
-  if (err) return <div className="lesson"><Top onClose={onClose} p={0} /><div className="ls-center"><div className="ls-big">🙏</div><h2>Couldn't open this lesson</h2><p className="muted">{err}</p><button className="btn primary" onClick={() => setTry((n) => n + 1)}>Try again</button></div></div>;
-  if (!data || !step) return <div className="lesson"><Top onClose={onClose} p={0} /><div className="ls-center"><div className="ls-big diya-pulse">🪔</div><p className="muted">Preparing {label(v)}…</p><p className="muted tiny">The first time takes a little while. After that it opens instantly.</p></div></div>;
+  if (err) return <div className="lesson"><Top onClose={onClose} p={0} /><div className="ls-center"><div className="ls-big">🙏</div><h2>{T.couldnt}</h2><p className="muted">{err}</p><button className="btn primary" onClick={() => setTry((n) => n + 1)}>{T.tryAgain}</button></div></div>;
+  if (!data || !step) return <div className="lesson"><Top onClose={onClose} p={0} /><div className="ls-center"><div className="ls-big diya-pulse">🪔</div><p className="muted">{T.preparing} {label(v)}…</p><p className="muted tiny">{T.firstTime}</p></div></div>;
 
   const q = step.k === "quiz" ? data.quiz[step.i] : null;
   const answered = pick !== null;
@@ -83,62 +89,62 @@ export default function Lesson({ v, next, onClose, onNext, onRead }: { v: Vachan
       </div>); break;
     case "question": body = (
       <div className="ls-card">
-        <p className="ls-eyebrow">The question in the sabha</p>
+        <p className="ls-eyebrow">{T.question}</p>
         <div className="ls-chat"><span className="ls-av">{data.question.asker === "Shriji Maharaj" ? "🙏" : "🙋"}</span><div><b>{data.question.asker}</b><p>{data.question.question}</p></div></div>
-        <p className="muted small ls-hint">Let's hear what Maharaj said 👇</p>
+        <p className="muted small ls-hint">{T.hear}</p>
       </div>); break;
     case "story": { const st = data.story[step.i]; body = (
       <div className="ls-card center">
-        <p className="ls-eyebrow">Story · {step.i + 1} of {data.story.length}</p>
+        <p className="ls-eyebrow">{T.story} · {step.i + 1}/{data.story.length}</p>
         <div className="ls-big">{st.emoji}</div>
         <p className="ls-story">{st.text}</p>
-        <button className="ls-listen" onClick={() => read(st.text)}><Icon name="volume" size={18} /> Read to me</button>
+        <button className="ls-listen" onClick={() => read(st.text)}><Icon name="volume" size={18} /> {T.readToMe}</button>
       </div>); break; }
     case "teach": { const t = data.teachings[step.i]; body = (
       <div className="ls-card">
-        <p className="ls-eyebrow">Teaching {step.i + 1}</p>
+        <p className="ls-eyebrow">{T.teaching} {step.i + 1}</p>
         <div className="ls-teach-ic">{t.emoji}</div>
         <h2 className="ls-h2">{t.title}</h2>
         <p className="ls-story">{t.simple}</p>
-        {deeper ? <div className="ls-deeper"><b>Go deeper</b><p>{t.deeper}</p></div>
-          : <button className="ls-more" onClick={() => setDeeper(true)}>📖 Go deeper (for older students)</button>}
+        {deeper || quick ? <div className="ls-deeper"><b>{T.goDeeper}</b><p>{t.deeper}</p></div>
+          : mode !== "kids" && <button className="ls-more" onClick={() => setDeeper(true)}>{T.goDeeperBtn}</button>}
       </div>); break; }
     case "line": body = (
       <div className="ls-card">
-        <p className="ls-eyebrow">Maharaj's words · original Gujarati</p>
+        <p className="ls-eyebrow">{T.words}</p>
         <blockquote className="ls-gu">“{data.gujarati}”</blockquote>
         <p className="ls-story">{data.translation}</p>
-        <button className="ls-listen" onClick={() => read(data.translation)}><Icon name="volume" size={18} /> Listen</button>
+        <button className="ls-listen" onClick={() => read(data.translation)}><Icon name="volume" size={18} /> {T.listen}</button>
       </div>); break;
     case "words": body = (
       <div className="ls-card">
-        <p className="ls-eyebrow">Satsang words · tap to flip</p>
+        <p className="ls-eyebrow">{T.satsangWords}</p>
         <div className="ls-words">
           {data.words.map((w, n) => (
             <button key={n} className={`ls-word ${flip.includes(n) ? "flipped" : ""}`} onClick={() => setFlip((f) => f.includes(n) ? f.filter((x) => x !== n) : [...f, n])}>
-              <span className="front"><b>{w.word}</b><small>tap</small></span><span className="back">{w.meaning}</span>
+              <span className="front"><b>{w.word}</b><small>{T.tap}</small></span><span className="back">{w.meaning}</span>
             </button>
           ))}
         </div>
       </div>); break;
     case "example": body = (
       <div className="ls-card">
-        <p className="ls-eyebrow">In your life</p>
+        <p className="ls-eyebrow">{T.inLife}</p>
         <div className="ls-big">🏫</div>
         <p className="ls-story">{data.example}</p>
-        <p className="muted tiny">An everyday example to help you understand — not part of the Vachanamrut.</p>
+        <p className="muted tiny">{T.exampleNote}</p>
       </div>); break;
     case "memory": body = (
       <div className="ls-card center memory">
-        <p className="ls-eyebrow">Remember it forever</p>
+        <p className="ls-eyebrow">{T.remember}</p>
         <div className="ls-key">{data.memory.keyword}</div>
         <p className="ls-rhyme">{data.memory.rhyme.split(/\n|; /).map((l, n) => <span key={n}>{l}</span>)}</p>
-        <button className="ls-listen" onClick={() => read(`${data.memory.keyword}. ${data.memory.rhyme}`)}><Icon name="volume" size={18} /> Say it with me</button>
-        <p className="muted tiny">Say it out loud 3 times 🙌</p>
+        <button className="ls-listen" onClick={() => read(`${data.memory.keyword}. ${data.memory.rhyme}`)}><Icon name="volume" size={18} /> {T.sayWithMe}</button>
+        <p className="muted tiny">{T.say3}</p>
       </div>); break;
     case "quiz": body = (
       <div className="ls-card">
-        <p className="ls-eyebrow">Quiz · {step.i + 1} of {data.quiz.length}</p>
+        <p className="ls-eyebrow">{T.quiz} · {step.i + 1}/{nq}</p>
         <h2 className="ls-h2">{q!.q}</h2>
         <div className="ls-opts">
           {q!.options.map((o, n) => {
@@ -146,15 +152,15 @@ export default function Lesson({ v, next, onClose, onNext, onRead }: { v: Vachan
             return <button key={n} className={`ls-opt ${cls}`} disabled={answered} onClick={() => { setPick(n); const ok = n === q!.answer; chime(ok); if (ok) setRight((r) => r + 1); }}>{o}</button>;
           })}
         </div>
-        {answered && <div className={`ls-why ${pick === q!.answer ? "ok" : "no"}`}><b>{pick === q!.answer ? "Jay Swaminarayan! Correct 🎉" : "Not quite — keep going 💪"}</b><p>{q!.why}</p></div>}
+        {answered && <div className={`ls-why ${pick === q!.answer ? "ok" : "no"}`}><b>{pick === q!.answer ? T.correct : T.notQuite}</b><p>{q!.why}</p></div>}
       </div>); break;
     case "done": body = (
       <div className="ls-card center">
         <div className="ls-stars">{[0, 1, 2].map((n) => <span key={n} className={n < stars ? "on" : ""} style={{ animationDelay: `${0.25 + n * 0.22}s` }}>★</span>)}</div>
-        <h1 className="ls-title">Lesson complete!</h1>
-        <p className="ls-idea">{right} of {data.quiz.length} right · +{gain} XP</p>
-        <div className="ls-try"><b>🌼 Try today</b><p>{data.try_today}</p></div>
-        <button className="ls-more" onClick={onRead}>📜 Read the full Vachanamrut</button>
+        <h1 className="ls-title">{T.lessonDone}</h1>
+        <p className="ls-idea">{right} {T.of} {nq} {T.right} · +{gain} XP</p>
+        <div className="ls-try"><b>{T.tryToday}</b><p>{data.try_today}</p></div>
+        <button className="ls-more" onClick={onRead}>{T.readFull}</button>
       </div>); break;
   }
 
@@ -168,8 +174,8 @@ export default function Lesson({ v, next, onClose, onNext, onRead }: { v: Vachan
       <footer className="ls-foot">
         {i > 0 && step.k !== "done" && step.k !== "quiz" && <button className="ls-backbtn" aria-label="Back" onClick={() => go(-1)}><Icon name="back" size={22} /></button>}
         {step.k === "done"
-          ? next ? <button className="ls-go" onClick={onNext}>Next: {label(next)} →</button> : <button className="ls-go" onClick={onClose}>Done 🙏</button>
-          : <button className="ls-go" disabled={!canGo} onClick={() => go(1)}>{step.k === "quiz" ? (answered ? "Continue" : "Choose an answer") : step.k === "memory" ? "Start the quiz" : "Continue"}</button>}
+          ? next ? <button className="ls-go" onClick={onNext}>Next: {label(next)} →</button> : <button className="ls-go" onClick={onClose}>{T.done}</button>
+          : <button className="ls-go" disabled={!canGo} onClick={() => go(1)}>{step.k === "quiz" ? (answered ? T.continue : T.choose) : step.k === "memory" ? T.startQuiz : T.continue}</button>}
       </footer>
     </div>
   );
