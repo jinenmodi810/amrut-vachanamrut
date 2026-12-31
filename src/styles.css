@@ -883,3 +883,64 @@ button:active:not(:disabled) { transform: scale(.97); }
 .send-row .input { margin: 0; } .send-row .btn { margin: 0; flex-shrink: 0; background: #0095f6; }
 .toast.in-sheet { position: absolute; bottom: auto; top: -52px; }
 .sheet { position: relative; }
+
+/* ---------- Feed posts (Instagram) ---------- */
+.home .bubbles { margin: 0 -20px; padding: 6px 16px 12px; border-bottom: 1px solid var(--line); }
+.post { margin: 0 -20px; padding: 0 0 18px; border-bottom: 1px solid var(--line); }
+.post-head { display: flex; align-items: center; gap: 10px; padding: 12px 14px; }
+.post-head b { display: block; font-size: 14px; } .post-head small { display: block; font-size: 12.5px; color: var(--muted); }
+.rc-av.dark { background: #0a0a0a; color: #fff; border: 0; width: 34px; height: 34px; font-size: 16px; }
+.ig-btn.sm { width: 34px; height: 34px; }
+.post-media { position: relative; aspect-ratio: 4 / 5; overflow: hidden; background: #111; color: #fff; -webkit-user-select: none; user-select: none; touch-action: manipulation; }
+.post-media .scene { position: absolute; inset: 0; width: 100%; height: 100%; filter: saturate(.7) brightness(.85); }
+.post-media .scene * { animation-play-state: paused; } .post-media.live .scene * { animation-play-state: running; }
+.post-media .reel-shade { background: linear-gradient(180deg, rgba(0,0,0,.25), rgba(0,0,0,0) 30%, rgba(0,0,0,0) 55%, rgba(0,0,0,.55)); }
+.pm-text { position: absolute; z-index: 3; left: 22px; right: 22px; top: 16%; }
+.pm-text h3 { font-size: clamp(23px, 6.6vw, 29px); line-height: 1.15; font-weight: 750; letter-spacing: -.02em; margin: 0 0 12px; text-shadow: 0 1px 12px rgba(0,0,0,.4); }
+.pm-text p { font-size: 16px; font-weight: 600; line-height: 1.55; margin: 0; text-shadow: 0 1px 10px rgba(0,0,0,.5); }
+.heart-pop.center { left: 50%; top: 50%; }
+.post-actions { display: flex; align-items: center; gap: 4px; padding: 8px 8px 2px; }
+.post-actions button { width: 42px; height: 40px; display: grid; place-items: center; color: var(--text); }
+.post-actions .on-like { color: var(--like); animation: pop .35s ease; }
+.post-tag { margin: 2px 14px; font-size: 12.5px; font-weight: 600; color: var(--muted); }
+.post-cap { margin: 4px 14px 0; font-size: 14.5px; line-height: 1.45; }
+.post-cap:not(.open) { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.post-link { margin: 6px 14px 0; padding: 0; font-size: 13.5px; color: var(--muted); }
+.post-path { display: flex; align-items: center; gap: 14px; width: calc(100% + 40px); margin: 0 -20px; padding: 16px 18px; border-bottom: 1px solid var(--line); text-align: left; }
+.pp-emoji { width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center; font-size: 26px; background: var(--soft); flex-shrink: 0; }
+.post-path small { display: block; color: var(--muted); font-size: 12.5px; } .post-path b { font-size: 16px; }
+.pp-go { background: #0095f6; color: #fff; font-weight: 650; font-size: 14px; padding: 7px 16px; border-radius: 8px; }
+.post .scratch { margin: 0; border-radius: 0; border: 0; aspect-ratio: 4 / 5; min-height: 0; }
+.post .scratch .mine { min-height: 100%; height: 100%; border-radius: 0; padding: 24px; display: flex; flex-direction: column; justify-content: center; }
+.feed-sentinel { height: 80px; display: grid; place-items: center; }
+.feed-err { text-align: center; padding: 20px; }
+.spinner { width: 22px; height: 22px; border-radius: 50%; border: 2.5px solid #e5e5e5; border-top-color: #0a0a0a; animation: spin .8s linear infinite; }
+.home .install, .home .risk { margin: 10px 0; }
+
+/* ---------- Profile (Instagram) ---------- */
+.p-handle { font-size: 21px; font-weight: 750; letter-spacing: -.01em; }
+.ig-btn.on { color: var(--text); }
+.prof { display: flex; align-items: center; gap: 24px; margin: 6px 0 10px; }
+.prof-av { width: 86px; height: 86px; border-radius: 50%; padding: 3px; flex-shrink: 0; background: conic-gradient(from 210deg, #feda75, #fa7e1e, #d62976, #962fbf, #4f5bd5, #feda75); }
+.prof-av span { width: 100%; height: 100%; border-radius: 50%; display: grid; place-items: center; font-size: 34px; font-weight: 700; background: var(--soft); border: 3px solid #fff; }
+.prof-stats { flex: 1; display: flex; justify-content: space-around; text-align: center; }
+.prof-stats b { display: block; font-size: 18px; font-weight: 700; } .prof-stats small { font-size: 13px; color: var(--text); }
+.prof-name { display: block; font-size: 14.5px; }
+.prof-bio { margin: 2px 0 12px; font-size: 14px; line-height: 1.4; }
+.prof-btns { display: flex; gap: 6px; } .prof-btns .btn { flex: 1; min-height: 34px; border-radius: 9px; font-size: 14px; font-weight: 650; margin: 0; }
+.highlights { display: flex; gap: 14px; overflow-x: auto; scrollbar-width: none; margin: 16px -20px 4px; padding: 0 20px 6px; }
+.highlights::-webkit-scrollbar { display: none; }
+.hl { display: flex; flex-direction: column; align-items: center; gap: 6px; flex-shrink: 0; width: 66px; }
+.hl-ring { width: 64px; height: 64px; border-radius: 50%; border: 1px solid #dbdbdb; padding: 3px; }
+.hl-ring span { width: 100%; height: 100%; border-radius: 50%; display: grid; place-items: center; background: var(--soft); font-size: 26px; }
+.hl small { font-size: 12px; max-width: 66px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.prof-tabs { display: flex; justify-content: center; margin: 10px -20px 0; border-top: 1px solid var(--line); }
+.prof-tabs span { padding: 10px 40px; border-top: 1.5px solid transparent; margin-top: -1px; color: var(--muted); } .prof-tabs .on { color: var(--text); border-top-color: var(--text); }
+.grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; margin: 0 -20px; }
+.g3 { position: relative; aspect-ratio: 4 / 5; background: #111; color: #fff; padding: 10px; text-align: left; display: flex; flex-direction: column; justify-content: space-between; overflow: hidden; }
+.g3 span { font-size: 13px; font-weight: 700; line-height: 1.2; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+.g3 small { font-size: 10.5px; opacity: .7; } .g3.shimmer { background: #f1f1f1; }
+.prof-empty { text-align: center; padding: 34px 20px; } .prof-empty b { display: block; font-size: 18px; margin: 10px 0 4px; }
+.pe-ic { width: 66px; height: 66px; margin: 0 auto; border-radius: 50%; border: 2px solid #0a0a0a; display: grid; place-items: center; }
+.tab-av { width: 27px; height: 27px; border-radius: 50%; display: grid; place-items: center; font-size: 13px; font-weight: 700; background: var(--soft); border: 1.5px solid transparent; }
+.tab-av.on { border-color: #0a0a0a; }

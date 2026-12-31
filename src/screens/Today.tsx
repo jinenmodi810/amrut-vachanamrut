@@ -2,12 +2,13 @@ import Icon from "../components/Icon";
 import { useEffect, useMemo, useState } from "react";
 import type { Nav } from "../App";
 import ScratchCard from "../components/ScratchCard";
+import Feed from "./Feed";
 import Stories, { type Slide } from "../components/Stories";
 import { daily, loadIndex, reels as fetchReels, type Daily, type Reel } from "../lib/api";
 import { dailyIndex, label, type Vachanamrut } from "../lib/data";
 import { confetti } from "../lib/fx";
 import { shareReel } from "../lib/share";
-import { award, level, setState, streak, today, useStore } from "../lib/store";
+import { award, setState, streak, today, useStore } from "../lib/store";
 import { sb } from "../lib/supabase";
 import { PATHS, score, topMatch, type Index } from "../lib/themes";
 
@@ -41,7 +42,6 @@ export default function Today({ all, nav }: { all: Vachanamrut[]; nav: Nav }) {
   const [, bump] = useState(0);
   const done = s.dailyDone[today()] ?? {};
   const st = p ? (p.last_active && new Date(`${p.last_active}T00:00`) >= new Date(Date.now() - 2 * 86400000) ? p.streak : 0) : streak(s.activeDays);
-  const lv = level(p?.xp ?? s.xp);
   const activeToday = s.activeDays.includes(today());
   const bestPath = useMemo(() => [...PATHS].sort((a, b) => score(tags, b.themes) - score(tags, a.themes))[0], [JSON.stringify(tags)]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -159,7 +159,8 @@ export default function Today({ all, nav }: { all: Vachanamrut[]; nav: Nav }) {
         </div>
       )}
 
-      <div className="sec-head"><h2>Your vachan today</h2><span className="muted small">New every morning</span></div>
+      <article className="post">
+        <header className="post-head"><span className="rc-av dark">ॐ</span><span className="grow"><b>Your vachan today</b><small>Scratch to reveal · new every morning</small></span></header>
       {!mine ? (
         <div className="scratch"><div className="mine t-night center">
           {mineErr ? <><p>Couldn't load your vachan.</p><button className="btn primary" onClick={() => setRetry((n) => n + 1)}>Try again</button></>
@@ -183,31 +184,8 @@ export default function Today({ all, nav }: { all: Vachanamrut[]; nav: Nav }) {
         ) : null}
       </ScratchCard>
       )}
-
-      <button className="card progress-card" onClick={() => nav.go("me")}>
-        <div className="ring-prog" style={{ ["--p" as string]: `${Math.round(lv.pct * 100)}` }}><b>{lv.lvl}</b><small>LEVEL</small></div>
-        <div className="grow">
-          <b className="pc-title">{lv.title}</b>
-          <p className="muted small">{lv.toNext} XP to level {lv.lvl + 1}</p>
-          <div className="pc-stats"><span><b>{p?.xp ?? s.xp}</b> XP</span><span><b>{st}</b> day streak</span><span><b>{Object.keys(s.read).length}</b>/273 read</span></div>
-        </div>
-      </button>
-
-      <div className="sec-head"><h2>Your path</h2><button className="link" onClick={() => nav.go("paths")}>See all</button></div>
-      <button className={`card path-card t-${bestPath.color}`} onClick={() => nav.go(`path:${bestPath.id}`)}>
-        <span className="path-emoji">{bestPath.emoji}</span>
-        <div className="grow"><span className="badge-pill">7-day path · picked for you</span><b className="pt">{bestPath.title}</b><p className="small clamp2">{bestPath.blurb}</p></div>
-        <span className="chev"><Icon name="chev" size={18} /></span>
-      </button>
-
-      <div className="sec-head"><h2>Explore</h2></div>
-      <div className="group">
-        <button className="g-row" onClick={() => nav.tab("ask")}><span className="g-ic c-saffron"><Icon name="mic" size={19} /></span><span className="g-tx"><b>Ask anything</b><small>Speak your worry, get the vachan</small></span><Icon name="chev" size={18} className="g-chev" /></button>
-        <button className="g-row" onClick={() => nav.go("library")}><span className="g-ic c-navy"><Icon name="book" size={19} /></span><span className="g-tx"><b>Read all 273</b><small>Gujarati · English · हिन्दी</small></span><Icon name="chev" size={18} className="g-chev" /></button>
-        <button className="g-row" onClick={() => nav.go("paths")}><span className="g-ic c-green"><Icon name="compass" size={19} /></span><span className="g-tx"><b>Struggle paths</b><small>7 days, one small step a day</small></span><Icon name="chev" size={18} className="g-chev" /></button>
-        <button className="g-row" onClick={() => nav.go("life")}><span className="g-ic c-purple"><Icon name="pen" size={19} /></span><span className="g-tx"><b>Journal</b><small>Private, only on this phone</small></span><Icon name="chev" size={18} className="g-chev" /></button>
-      </div>
-
+      </article>
+      <Feed all={all} nav={nav} skip={mine?.id} />
       {story === "today" && todaySlides.length > 0 && <Stories title={`Today · ${label(v)}`} slides={todaySlides} onClose={() => setStory(null)} onDone={() => award(5, "story")} />}
       {story === "foryou" && foryouSlides.length > 0 && <Stories title="For you" slides={foryouSlides} onClose={() => setStory(null)} onDone={() => award(5, "story")} />}
     </div>

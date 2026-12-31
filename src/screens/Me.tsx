@@ -5,17 +5,21 @@ import type { Vachanamrut } from "../lib/data";
 import { scheduleReminder } from "../lib/device";
 import { level, resetAll, setState, streak, useStore, type Lang } from "../lib/store";
 import { sb } from "../lib/supabase";
-import { THEME_LABEL } from "../lib/themes";
+import { PATHS, THEME_LABEL, score } from "../lib/themes";
+import type { Reel } from "../lib/api";
 import Feedback, { APP_VERSION } from "../components/Feedback";
 
 const LANGS: { id: Lang; label: string }[] = [
   { id: "en", label: "English" }, { id: "hinglish", label: "Hinglish" }, { id: "hi", label: "हिन्दी" }, { id: "gu", label: "ગુજરાતી" },
 ];
 
-export default function Me({ all, nav, onBack }: { all: Vachanamrut[]; nav: Nav; onBack: () => void }) {
+export default function Me({ all, nav }: { all: Vachanamrut[]; nav: Nav }) {
   const s = useStore((x) => x);
   const [msg, setMsg] = useState("");
   const [fb, setFb] = useState(false);
+  const [panel, setPanel] = useState<"grid" | "settings">("grid");
+  const [saved, setSaved] = useState<Reel[] | null>(null);
+  useEffect(() => { sb.from("saved_reels").select("reel, created_at").order("created_at", { ascending: false }).limit(60).then(({ data }) => setSaved((data ?? []).map((r) => r.reel as Reel))); }, []);
   const p = s.profile;
   const st = p ? (p.last_active && new Date(`${p.last_active}T00:00`) >= new Date(Date.now() - 2 * 86400000) ? p.streak : 0) : streak(s.activeDays);
   const lv = level(p?.xp ?? s.xp);
@@ -72,11 +76,48 @@ export default function Me({ all, nav, onBack }: { all: Vachanamrut[]; nav: Nav;
 
   return (
     <div className="pad">
-      <header className="top"><button className="icon" onClick={onBack}><Icon name="back" /></button><div className="grow"><h1 className="h1">{p?.name || s.name || "Me"}</h1>{p?.username && <p className="muted small">@{p.username}{p.mandir ? ` · ${p.mandir}` : ""}</p>}</div></header>
-      <section className="card">
-        <div className="between"><p className="eyebrow">Your feed is tuned for</p><button className="link" onClick={() => nav.go("profile")}>Edit profile</button></div>
-        <div className="chips">{topTags.length ? topTags.map(([k]) => <span key={k} className="chip static">{THEME_LABEL[k] ?? k}</span>) : <span className="muted small">Fill in your profile to personalise your feed.</span>}</div>
-      </section>
+      <header className="ig-head">
+        <b className="p-handle">{p?.username ? `@${p.username}` : "Profile"}</b>
+        <span className="grow" />
+        <button className="ig-btn" aria-label="Inbox" onClick={() => nav.go("inbox")}><Icon name="paper" size={24} /></button>
+        <button className={`ig-btn ${panel === "settings" ? "on" : ""}`} aria-label="Settings" onClick={() => setPanel(panel === "settings" ? "grid" : "settings")}><Icon name={panel === "settings" ? "x" : "settings"} size={24} /></button>
+      </header>
+      <div className="prof">
+        <div className="prof-av"><span>{(p?.name || s.name || "?")[0].toUpperCase()}</span></div>
+        <div className="prof-stats">
+          <div><b>{readN}</b><small>read</small></div>
+          <div><b>{st}</b><small>day streak</small></div>
+          <div><b>{p?.xp ?? s.xp}</b><small>XP</small></div>
+        </div>
+      </div>
+      <b className="prof-name">{p?.name || s.name}</b>
+      <p className="prof-bio">
+        <span className="muted">{lv.title} · Level {lv.lvl}{p?.role ? ` · ${p.role}` : ""}{p?.mandir ? ` · ${p.mandir}` : ""}</span>
+        {topTags.length > 0 && <><br />Working on: {topTags.map(([k]) => THEME_LABEL[k] ?? k).join(" · ")}</>}
+      </p>
+      <div className="prof-btns">
+        <button className="btn sm" onClick={() => nav.go("profile")}>Edit profile</button>
+        <button className="btn sm" onClick={() => nav.go("circles")}>Circles</button>
+        <button className="btn sm" onClick={() => nav.go("life")}>Journal</button>
+      </div>
+      <div className="highlights">
+        {[...PATHS].sort((a, b) => score(p?.tags ?? {}, b.themes) - score(p?.tags ?? {}, a.themes)).map((x) => (
+          <button key={x.id} className="hl" onClick={() => nav.go(`path:${x.id}`)}><span className="hl-ring"><span>{x.emoji}</span></span><small>{x.title.split(" ")[0]}</small></button>
+        ))}
+      </div>
+
+      {panel === "grid" ? (
+        <>
+          <div className="prof-tabs"><span className="on"><Icon name="bookmark" size={22} /></span></div>
+          {saved === null && <div className="grid3">{[...Array(6)].map((_, i) => <div key={i} className="g3 shimmer" />)}</div>}
+          {saved && !saved.length && <div className="prof-empty"><span className="pe-ic"><Icon name="bookmark" size={30} /></span><b>Save vachans you love</b><p className="muted small">Tap the bookmark on any post or reel and it shows up here.</p></div>}
+          {saved && saved.length > 0 && (
+            <div className="grid3">{saved.map((r) => (
+              <button key={r.key} className="g3" onClick={() => nav.go("saved")}><span>{r.hook}</span><small>{r.name}</small></button>
+            ))}</div>
+          )}
+        </>
+      ) : (<>
       {guest && (
         <section className="card hero">
           <p className="eyebrow">📱 Secure your account</p>
@@ -128,7 +169,8 @@ export default function Me({ all, nav, onBack }: { all: Vachanamrut[]; nav: Nav;
         <button className="btn ghost danger wide" onClick={deleteAccount}>Delete my account</button>
         <a className="link" href="privacy.html" target="_blank" rel="noreferrer">Privacy Policy & Terms</a>
       </section>
-      <p className="muted tiny center">Vachanamrut Sathi {APP_VERSION} · Independent app, not affiliated with any sanstha. Vachanamrut text: original Gujarati (1819–1829). English and Hindi are AI translations; answers and reels are AI explanations — for important decisions, also speak with your sants and elders.</p>
+      </>)}
+      {panel === "settings" && <p className="muted tiny center">Vachanamrut Sathi {APP_VERSION} · Independent app, not affiliated with any sanstha. Vachanamrut text: original Gujarati (1819–1829). English and Hindi are AI translations; answers and reels are AI explanations — for important decisions, also speak with your sants and elders.</p>}
       {fb && <Feedback screen="me" onClose={() => setFb(false)} />}
     </div>
   );

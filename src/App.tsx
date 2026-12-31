@@ -21,17 +21,17 @@ import ReelCard from "./components/ReelCard";
 import ShareSheet from "./components/ShareSheet";
 import { toggleSave } from "./lib/saves";
 
-export type Tab = "today" | "reels" | "ask" | "read" | "circles";
+export type Tab = "today" | "read" | "ask" | "reels" | "me";
 /** Pages that open on top of the tabs. */
-export type Page = "me" | "saved" | "inbox" | "life" | "paths" | "profile" | "library" | `path:${string}`;
+export type Page = "me" | "saved" | "inbox" | "life" | "paths" | "profile" | "library" | "circles" | `path:${string}`;
 export type Nav = { tab: (t: Tab) => void; open: (id: number) => void; askAbout: (q: string) => void; go: (p: Page) => void };
 
 const TABS: { id: Tab; icon: string; label: string }[] = [
   { id: "today", icon: "home", label: "Home" },
-  { id: "reels", icon: "reels", label: "Reels" },
+  { id: "read", icon: "search", label: "Search" },
   { id: "ask", icon: "sparkles", label: "Ask" },
-  { id: "read", icon: "book", label: "Read" },
-  { id: "circles", icon: "users", label: "Circles" },
+  { id: "reels", icon: "reels", label: "Reels" },
+  { id: "me", icon: "me", label: "Profile" },
 ];
 
 export default function App() {
@@ -46,7 +46,8 @@ export default function App() {
     return () => window.removeEventListener("amrut:share-ready", on);
   }, []);
   const [all, setAll] = useState<Vachanamrut[]>([]);
-  const [tab, setTab] = useState<Tab>(() => (new URLSearchParams(location.search).get("join") ? "circles" : "today"));
+  const [tab, setTab] = useState<Tab>("today");
+  useEffect(() => { if (new URLSearchParams(location.search).get("join")) setPage("circles"); }, []);
   const [page, setPage] = useState<Page | null>(null);
   const [reading, setReading] = useState<number | null>(null);
   const [draft, setDraft] = useState("");
@@ -98,7 +99,7 @@ export default function App() {
     tab: (t) => { setReading(null); setPage(null); setTab(t); },
     open: (id) => setReading(id),
     askAbout: (q) => { setDraft(q); setReading(null); setPage(null); setTab("ask"); },
-    go: (p) => { setReading(null); if (p === "library") { setPage(null); setTab("read"); } else setPage(p); },
+    go: (p) => { setReading(null); if (p === "library") { setPage(null); setTab("read"); } else if (p === "me") { setPage(null); setTab("me"); } else setPage(p); },
   };
 
   if (loadErr) return <div className="splash"><img src="apple-touch-icon.png" alt="" className="app-icon" /><p>Couldn't connect.</p><p className="muted small">{loadErr}</p><button className="btn primary" onClick={() => location.reload()}>Try again</button></div>;
@@ -112,7 +113,7 @@ export default function App() {
   const back = () => setPage(null);
   let body;
   if (v) body = <Reader v={v} all={all} nav={nav} onBack={() => setReading(null)} />;
-  else if (page === "me") body = <Me all={all} nav={nav} onBack={back} />;
+  else if (page === "circles") body = <><div className="pad backbar"><button className="icon" onClick={back}><Icon name="back" /></button></div><Circles all={all} nav={nav} /></>;
   else if (page === "saved" || page === "inbox") body = <ReelList kind={page} nav={nav} onBack={back} />;
   else if (page === "life") body = <><div className="pad backbar"><button className="icon" onClick={back}><Icon name="back" /></button></div><Life nav={nav} /></>;
   else if (page === "paths") body = <Paths all={all} nav={nav} onBack={back} />;
@@ -121,7 +122,7 @@ export default function App() {
   else if (tab === "reels") body = <Reels all={all} nav={nav} />;
   else if (tab === "ask") body = <Ask nav={nav} draft={draft} clearDraft={() => setDraft("")} />;
   else if (tab === "read") body = <Library all={all} nav={nav} />;
-  else body = <Circles all={all} nav={nav} />;
+  else body = <Me all={all} nav={nav} />;
 
   const overlay = !!v || !!page;
   return (
@@ -132,7 +133,9 @@ export default function App() {
       <nav className="tabbar">
         {TABS.map((t) => (
           <button key={t.id} className={`tab ${t.id === tab && !overlay ? "on" : ""} ${t.id === "ask" ? "center" : ""}`} onClick={() => nav.tab(t.id)}>
-            <span className="ti"><Icon name={t.icon} size={t.id === "ask" ? 26 : 24} stroke={t.id === tab && !overlay ? 2.2 : 1.8} /></span><span className="tl">{t.label}</span>
+            <span className="ti">{t.id === "me"
+              ? <span className={`tab-av ${t.id === tab && !overlay ? "on" : ""}`}>{(profile?.name || "?")[0].toUpperCase()}</span>
+              : <Icon name={t.icon} size={26} stroke={t.id === tab && !overlay ? 2.4 : 1.8} />}</span><span className="tl">{t.label}</span>
           </button>
         ))}
       </nav>
